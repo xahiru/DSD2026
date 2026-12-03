@@ -1,0 +1,141 @@
+Output of ALL_IN_ONE_DreamHome_Set1.sql, tested on MySQL Community Server 8.0.46 (timings in exercise 1.10 will differ on your computer)
+
++--------------------+
+| Database           |
++--------------------+
+| DreamHome          |
+| information_schema |
+| mysql              |
+| performance_schema |
+| sys                |
++--------------------+
++---------+-------+-------+----------+----------+------------+
+| staffNo | fName | lName | position | salary   | DOB        |
++---------+-------+-------+----------+----------+------------+
+| S001    | John  | Smith | Manager  | 45000.00 | 1980-05-15 |
++---------+-------+-------+----------+----------+------------+
++---------+---------+---------+-----------+----------+------------+
+| staffNo | fName   | lName   | position  | salary   | DOB        |
++---------+---------+---------+-----------+----------+------------+
+| S001    | John    | Smith   | Manager   | 45000.00 | 1980-05-15 |
+| S002    | Sarah   | Johnson | Analyst   | 30000.00 | 1990-03-22 |
+| S003    | Michael | Brown   | Developer | 42000.00 | 1988-11-02 |
+| S004    | Emily   | Davis   | Analyst   | 28000.00 | 1993-07-14 |
+| S005    | David   | Wilson  | Developer | 39000.00 | 1991-01-30 |
+| S006    | Linda   | Garcia  | Assistant | 24000.00 | 1995-09-08 |
++---------+---------+---------+-----------+----------+------------+
++---------+-------+--------+----------+--------+------------+
+| staffNo | fName | lName  | position | salary | DOB        |
++---------+-------+--------+----------+--------+------------+
+| S007    | Peter | Miller | Trainee  |   NULL | 2000-02-11 |
+| S011    | Anna  | Clark  | Trainee  |   NULL | 2001-08-25 |
++---------+-------+--------+----------+--------+------------+
++---------+---------+----------+------------+----------+------------+
+| staffNo | fName   | lName    | position   | salary   | DOB        |
++---------+---------+----------+------------+----------+------------+
+| S008    | Jessica | Thompson | Supervisor | 38000.00 | 1991-06-20 |
++---------+---------+----------+------------+----------+------------+
++---------+---------+----------+------------+----------+
+| staffNo | fName   | lName    | position   | salary   |
++---------+---------+----------+------------+----------+
+| S001    | John    | Smith    | Manager    | 45000.00 |
+| S003    | Michael | Brown    | Developer  | 42000.00 |
+| S005    | David   | Wilson   | Developer  | 39000.00 |
+| S008    | Jessica | Thompson | Supervisor | 38000.00 |
++---------+---------+----------+------------+----------+
++-----------+----------------+-----------+--------+----------+-------------+---------------------+
+| productID | productName    | category  | price  | stockQty | isAvailable | createdAt           |
++-----------+----------------+-----------+--------+----------+-------------+---------------------+
+|         1 | Office Desk    | Furniture | 250.00 |       10 |           1 | 2026-12-03 01:07:12 |
+|         2 | Desk Lamp      | General   |   0.00 |        0 |           1 | 2026-12-03 01:07:12 |
+|         3 | Whiteboard     | General   |  75.50 |        0 |           1 | 2026-12-03 01:07:12 |
+|         4 | Filing Cabinet | General   | 120.00 |        0 |           1 | 2026-12-03 01:07:12 |
++-----------+----------------+-----------+--------+----------+-------------+---------------------+
++--------------------------------+
+| rows_inserted_by_insert_ignore |
++--------------------------------+
+|                              0 |
++--------------------------------+
++--------------------------+
+| rows_inserted_first_time |
++--------------------------+
+|                        1 |
++--------------------------+
++---------------------------+
+| rows_inserted_second_time |
++---------------------------+
+|                         0 |
++---------------------------+
++---------+--------+---------+----------+
+| staffNo | fName  | lName   | salary   |
++---------+--------+---------+----------+
+| S001    | John   | Smith   | 45000.00 |
+| S002    | Sarah  | Johnson | 31000.00 |
+| S009    | Robert | Taylor  | 41000.00 |
++---------+--------+---------+----------+
++---------+---------+----------+------------+--------+-------------+
+| staffNo | fName   | lName    | position   | deptNo | deptName    |
++---------+---------+----------+------------+--------+-------------+
+| S001    | John    | Smith    | Manager    | D01    | Management  |
+| S002    | Sarah   | Johnson  | Analyst    | D02    | Analytics   |
+| S003    | Michael | Brown    | Developer  | D03    | Development |
+| S004    | Emily   | Davis    | Analyst    | D02    | Analytics   |
+| S005    | David   | Wilson   | Developer  | D03    | Development |
+| S006    | Linda   | Garcia   | Assistant  | NULL   | NULL        |
+| S007    | Peter   | Miller   | Trainee    | NULL   | NULL        |
+| S008    | Jessica | Thompson | Supervisor | D01    | Management  |
+| S009    | Robert  | Taylor   | Developer  | D03    | Development |
+| S010    | Olivia  | Martin   | Assistant  | D05    | Marketing   |
+| S011    | Anna    | Clark    | Trainee    | NULL   | NULL        |
++---------+---------+----------+------------+--------+-------------+
++----------------+
+| kevin_inserted |
++----------------+
+|              1 |
++----------------+
++---------------+
+| mark_inserted |
++---------------+
+|             0 |
++---------------+
++----------------+
+| grace_inserted |
++----------------+
+|              0 |
++----------------+
++------------------+
+| applicants_hired |
++------------------+
+|                1 |
++------------------+
++---------+---------+----------+------------+----------+------------+--------+
+| staffNo | fName   | lName    | position   | salary   | DOB        | deptNo |
++---------+---------+----------+------------+----------+------------+--------+
+| S001    | John    | Smith    | Manager    | 45000.00 | 1980-05-15 | D01    |
+| S002    | Sarah   | Johnson  | Analyst    | 31000.00 | 1990-03-22 | D02    |
+| S003    | Michael | Brown    | Developer  | 42000.00 | 1988-11-02 | D03    |
+| S004    | Emily   | Davis    | Analyst    | 28000.00 | 1993-07-14 | D02    |
+| S005    | David   | Wilson   | Developer  | 39000.00 | 1991-01-30 | D03    |
+| S006    | Linda   | Garcia   | Assistant  | 24000.00 | 1995-09-08 | NULL   |
+| S007    | Peter   | Miller   | Trainee    |     NULL | 2000-02-11 | NULL   |
+| S008    | Jessica | Thompson | Supervisor | 38000.00 | 1991-06-20 | D01    |
+| S009    | Robert  | Taylor   | Developer  | 41000.00 | 1992-04-17 | D03    |
+| S010    | Olivia  | Martin   | Assistant  | 26000.00 | 1996-12-03 | D05    |
+| S011    | Anna    | Clark    | Trainee    |     NULL | 2001-08-25 | NULL   |
+| S012    | Kevin   | Lee      | Developer  | 40000.00 | 1994-05-19 | D03    |
+| S015    | Henry   | King     | Analyst    | 27000.00 | 1998-06-06 | D02    |
++---------+---------+----------+------------+----------+------------+--------+
++-------------------------------------------+-----------+--------+---------------------------+
+| method                                    | rowsAdded | timeMs | times_slower_than_fastest |
++-------------------------------------------+-----------+--------+---------------------------+
+| A) 2000 single INSERTs (autocommit each)  |      2000 | 1422.0 |                      88.3 |
+| B) 2000 single INSERTs in one transaction |      2000 |   35.4 |                       2.2 |
+| C) 1 bulk INSERT ... SELECT (2000 rows)   |      2000 |   16.1 |                       1.0 |
++-------------------------------------------+-----------+--------+---------------------------+
++-----------+-----------+
+| method    | row_count |
++-----------+-----------+
+| single    |      2000 |
+| single_tx |      2000 |
+| bulk      |      2000 |
++-----------+-----------+
