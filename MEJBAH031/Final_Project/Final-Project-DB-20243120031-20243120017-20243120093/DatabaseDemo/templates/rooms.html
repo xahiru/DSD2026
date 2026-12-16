@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Rooms{% endblock %}
+{% block eyebrow %}Workspace · Room board{% endblock %}
+{% block page_title %}Rooms{% endblock %}
+
+{% block content %}
+<div class="filter-bar card reveal">
+  <div class="pill-tabs" id="roomStatusTabs" role="tablist" aria-label="Filter rooms by status">
+    <button class="pill is-active" type="button" data-room-status="All">All <b>{{ total_rooms }}</b></button>
+    <button class="pill" type="button" data-room-status="Available">Available <b>{{ counts.get('Available', 0) }}</b></button>
+    <button class="pill" type="button" data-room-status="Occupied">Occupied <b>{{ counts.get('Occupied', 0) }}</b></button>
+    <button class="pill" type="button" data-room-status="Maintenance">Maintenance <b>{{ counts.get('Maintenance', 0) }}</b></button>
+  </div>
+  <div class="filter-right">
+    <label class="search-box">
+      <svg class="icon"><use href="#i-search"></use></svg>
+      <input type="search" id="roomSearch" placeholder="Search room or type…" aria-label="Search rooms">
+    </label>
+    <select id="roomTypeFilter" class="select-compact" aria-label="Filter by room type">
+      <option value="">All room types</option>
+      {% for type_name, info in by_type.items() %}
+      <option value="{{ type_name }}">{{ type_name }} ({{ info.available }} free)</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+
+<div class="result-line">
+  <span id="roomVisibleCount">Showing {{ total_rooms }} rooms</span>
+  <span class="result-hint"><span class="dot-teal"></span> Available rooms can be booked for any free date range.</span>
+</div>
+
+<section class="room-grid" id="roomGrid">
+  {% for room in rooms %}
+  <article class="room-card reveal" style="--d: {{ (loop.index0 % 9) * 45 }}ms"
+           data-room-status="{{ room.status }}" data-room-type="{{ room.type_name }}"
+           data-room-number="{{ room.room_number }}" id="room-{{ room.room_number }}">
+    <div class="room-photo">
+      <img src="{{ url_for('static', filename='img/' ~ room.image) }}" alt="{{ room.type_name }} room" loading="lazy">
+      <span class="badge badge-{{ room.status|lower }} room-badge">{{ room.status|pretty }}</span>
+      <span class="room-floor">Floor {{ room.floor }}</span>
+    </div>
+    <div class="room-body">
+      <div class="room-title">
+        <div>
+          <span class="eyebrow">{{ room.type_name }}</span>
+          <h3>Room {{ room.room_number }}</h3>
+        </div>
+        <div class="room-price"><strong>¥{{ room.base_price|money }}</strong><span>per night</span></div>
+      </div>
+      <p class="room-desc">{{ room.description }}</p>
+      <div class="room-meta">
+        <span><svg class="icon"><use href="#i-users"></use></svg> Up to {{ room.max_guests }} guests</span>
+        <span><svg class="icon"><use href="#i-layers"></use></svg> Floor {{ room.floor }}</span>
+      </div>
+
+      {% if room.status == 'Occupied' and room.guest_name %}
+      <div class="room-guest">
+        <span class="avatar avatar-soft tone-0">{{ room.guest_name|initials }}</span>
+        <div><strong>{{ room.guest_name }}</strong><span>In-house until {{ room.check_out_date|datefmt('%d %b') }}</span></div>
+      </div>
+      {% elif room.status == 'Available' %}
+      <div class="room-guest room-guest-quiet">
+        <span class="room-ready-dot"></span>
+        <div><strong>Ready for guests</strong><span>No active booking overlaps today</span></div>
+      </div>
+      {% else %}
+      <div class="room-guest room-guest-quiet">
+        <span class="room-ready-dot room-ready-dot-muted"></span>
+        <div><strong>Under maintenance</strong><span>Not open for new bookings</span></div>
+      </div>
+      {% endif %}
+
+      <div class="room-actions">
+        {% if room.status == 'Available' %}
+        <button class="btn btn-primary btn-sm btn-block" type="button" data-open-booking
+                data-room-id="{{ room.room_id }}" data-room-number="{{ room.room_number }}" data-type-id="{{ room.room_type_id }}">
+          <span>Book this room</span><svg class="icon"><use href="#i-arrow"></use></svg>
+        </button>
+        {% elif room.status == 'Occupied' %}
+        <button class="btn btn-ghost btn-sm btn-block" type="button" disabled>
+          <svg class="icon"><use href="#i-bed"></use></svg><span>Occupied now</span>
+        </button>
+        {% else %}
+        <button class="btn btn-ghost btn-sm btn-block" type="button" disabled>
+          <svg class="icon"><use href="#i-clock"></use></svg><span>Not bookable</span>
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="empty-state card" id="roomsEmpty" hidden>
+  <span class="empty-icon"><svg class="icon"><use href="#i-search"></use></svg></span>
+  <h3>No rooms match these filters</h3>
+  <p>Try another room type, or clear the search text.</p>
+  <button class="btn btn-ghost btn-sm" type="button" id="roomClearFilters">Clear filters</button>
+</div>
+{% endblock %}
