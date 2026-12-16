@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Database{% endblock %}
+{% block eyebrow %}Intelligence · Under the hood{% endblock %}
+{% block page_title %}Inside the Database{% endblock %}
+
+{% block content %}
+<section class="db-chips reveal">
+  <div class="db-chip"><span class="stat-icon tone-amber"><svg class="icon"><use href="#i-database"></use></svg></span><div><strong>{{ objects.tables_n }}</strong><span>tables</span></div></div>
+  <div class="db-chip"><span class="stat-icon tone-teal"><svg class="icon"><use href="#i-shield"></use></svg></span><div><strong>{{ objects.constraints_n }}</strong><span>constraints</span></div></div>
+  <div class="db-chip"><span class="stat-icon tone-blue"><svg class="icon"><use href="#i-zap"></use></svg></span><div><strong>{{ objects.indexes_n }}</strong><span>indexes</span></div></div>
+  <div class="db-chip"><span class="stat-icon tone-coral"><svg class="icon"><use href="#i-search"></use></svg></span><div><strong>11</strong><span>queries</span></div></div>
+  <div class="db-chip"><span class="stat-icon tone-violet"><svg class="icon"><use href="#i-layers"></use></svg></span><div><strong>{{ objects.routines_n }}</strong><span>routines</span></div></div>
+  <div class="db-chip"><span class="stat-icon tone-green"><svg class="icon"><use href="#i-refresh"></use></svg></span><div><strong>{{ objects.triggers_n }}</strong><span>triggers</span></div></div>
+  <div class="db-chip"><span class="stat-icon tone-slate"><svg class="icon"><use href="#i-grid"></use></svg></span><div><strong>{{ total_rows }}</strong><span>rows loaded</span></div></div>
+</section>
+
+<section class="section-head reveal">
+  <div>
+    <span class="eyebrow">Relational schema · Normalised to BCNF</span>
+    <h2>Six tables, clean relationships</h2>
+    <p>Each table has one clear job. Foreign keys and CHECK constraints keep the facts correct, and every table is in BCNF.</p>
+  </div>
+</section>
+
+<div class="relation-strip reveal">
+  <span><b>guest</b> 1 → N <b>booking</b></span>
+  <span><b>room_type</b> 1 → N <b>room</b> 1 → N <b>booking</b></span>
+  <span><b>staff</b> 1 → N <b>booking</b></span>
+  <span><b>booking</b> 1 → 1 <b>payment</b></span>
+</div>
+
+<div class="schema-grid">
+  {% for t in schema %}
+  <article class="schema-card reveal" style="--d: {{ (loop.index0 % 3) * 60 }}ms">
+    <div class="schema-head">
+      <span class="stat-icon tone-{{ t.tone }}"><svg class="icon"><use href="#{{ t.icon }}"></use></svg></span>
+      <div class="schema-title"><h3>{{ t.name }}</h3><span>{{ t.note }}</span></div>
+      <span class="row-pill">{{ table_counts[t.name] }} rows</span>
+    </div>
+    <ul class="column-list">
+      {% for col, key, note in t.columns %}
+      <li>
+        <code>{{ col }}</code>
+        {% if key %}<span class="key key-{{ key|lower }}">{{ key }}</span>{% endif %}
+        {% if note %}<span class="col-note">{{ note }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+  {% endfor %}
+</div>
+
+<section class="section-head reveal">
+  <div>
+    <span class="eyebrow">Query design · 8+ queries required, 11 delivered</span>
+    <h2>SQL Workbench</h2>
+    <p>Pick one of the project queries or write your own read-only SQL. Every result comes live from MySQL.</p>
+  </div>
+  <span class="ro-pill"><svg class="icon"><use href="#i-shield"></use></svg> Read-only · SELECT / SHOW / EXPLAIN</span>
+</section>
+
+<article class="card workbench reveal">
+  <aside class="query-list" aria-label="Project queries">
+    <span class="query-list-title">Project queries</span>
+    {% for q in presets %}
+    <button class="query-item {{ 'is-active' if loop.first }}" type="button" data-query-index="{{ loop.index0 }}">
+      <span class="query-id">{{ q.id|upper }}</span>
+      <span class="query-meta"><strong>{{ q.title }}</strong><small>{{ q.tag }}</small></span>
+    </button>
+    {% endfor %}
+  </aside>
+  <div class="workbench-main">
+    <div class="editor-head">
+      <div>
+        <h3 id="wbTitle">{{ presets[0].title }}</h3>
+        <p id="wbDesc">{{ presets[0].description }}</p>
+      </div>
+      <div class="editor-actions">
+        <button class="btn btn-ghost btn-sm" id="wbReset" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span>Reset</span></button>
+        <button class="btn btn-primary btn-sm" id="wbRun" type="button"><svg class="icon"><use href="#i-play"></use></svg><span>Run query</span></button>
+      </div>
+    </div>
+    <div class="editor-shell">
+      <textarea id="wbSql" spellcheck="false" aria-label="SQL query">{{ presets[0].sql }}</textarea>
+      <span class="editor-hint">Ctrl / ⌘ + Enter to run</span>
+    </div>
+    <div class="result-area" id="wbResult">
+      <div class="result-meta" id="wbMeta"><span class="loading-dot"></span> Running query…</div>
+      <div id="wbTableWrap" class="table-scroll result-table-wrap"></div>
+    </div>
+  </div>
+</article>
+
+<section class="section-head reveal">
+  <div>
+    <span class="eyebrow">Trust layer · Concurrency · Security · Recovery</span>
+    <h2>Rules that protect the data</h2>
+    <p>Triggers, transactions, roles and indexes work together behind every screen.</p>
+  </div>
+</section>
+
+<div class="ops-grid">
+  <article class="card span-7 reveal routines-card">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Stored logic</span>
+        <h2>Procedures, triggers &amp; function</h2>
+      </div>
+      <span class="count-pill">{{ routines|length }} objects</span>
+    </div>
+    <div class="routine-list">
+      {% for r in routines %}
+      <div class="routine-item">
+        <span class="routine-icon tone-{{ r.tone }}"><svg class="icon"><use href="#{{ r.icon }}"></use></svg></span>
+        <div>
+          <div class="routine-top"><code>{{ r.name }}</code><span class="routine-type">{{ r.type }}</span></div>
+          <p>{{ r.text }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card span-5 reveal security-card" style="--d: 80ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Least privilege · access checks passed</span>
+        <h2>Three security roles</h2>
+      </div>
+    </div>
+    <div class="role-list">
+      {% for role in roles %}
+      <div class="role-item role-{{ role.tone }}">
+        <div class="role-head">
+          <span class="role-dot"></span>
+          <div><strong>{{ role.role }}</strong><code>{{ role.name }}</code></div>
+        </div>
+        <p>{{ role.summary }}</p>
+        <ul>
+          {% for grant in role.grants %}<li>{{ grant }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="card-footnote">Two views hide sensitive columns: <code>v_available_rooms</code> and <code>v_guest_booking_summary</code>. The app uses prepared statements, so input is never pasted into SQL.</p>
+  </article>
+
+  <article class="card span-5 reveal perf-card">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">EXPLAIN before and after</span>
+        <h2>Index speed-up</h2>
+      </div>
+      <span class="count-pill">2 tests</span>
+    </div>
+    <div class="perf-test">
+      <div class="perf-test-head"><strong>Monthly booking report</strong><span>Index on (check_in_date, check_out_date)</span></div>
+      <div class="perf-compare">
+        <span>Before</span><div class="perf-track"><i class="perf-track-before" style="width: 100%"></i></div><b>100 rows · cost 10.20</b>
+      </div>
+      <div class="perf-compare">
+        <span>After</span><div class="perf-track"><i class="perf-track-after" style="width: 8%"></i></div><b>8 rows · cost 3.86</b>
+      </div>
+    </div>
+    <div class="perf-test">
+      <div class="perf-test-head"><strong>Guest lookup by last name</strong><span>Index on (last_name, first_name)</span></div>
+      <div class="perf-compare">
+        <span>Before</span><div class="perf-track"><i class="perf-track-before" style="width: 100%"></i></div><b>40 rows · cost 4.25</b>
+      </div>
+      <div class="perf-compare">
+        <span>After</span><div class="perf-track"><i class="perf-track-after" style="width: 4%"></i></div><b>1 row · cost 0.35</b>
+      </div>
+    </div>
+    <p class="card-footnote">Measured with EXPLAIN and EXPLAIN ANALYZE on the project data in <code>07_index_performance.sql</code>.</p>
+  </article>
+
+  <article class="card span-7 reveal trust-card" style="--d: 80ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Concurrency, transactions &amp; recovery</span>
+        <h2>Safe when two clerks click at once</h2>
+      </div>
+      <div class="acid-pills"><span>A</span><span>C</span><span>I</span><span>D</span></div>
+    </div>
+    <div class="trust-grid">
+      <div class="trust-item">
+        <span class="routine-icon tone-teal"><svg class="icon"><use href="#i-lock"></use></svg></span>
+        <div><strong>Row lock stops double booking</strong><p>Two sessions tried to book room 104 for overlapping dates. Session A held the lock; Session B waited, then got "room already booked". Booking #104 was saved at ¥780.</p></div>
+      </div>
+      <div class="trust-item">
+        <span class="routine-icon tone-amber"><svg class="icon"><use href="#i-refresh"></use></svg></span>
+        <div><strong>Isolation level matters</strong><p>The default is REPEATABLE READ. A READ COMMITTED comparison showed a non-repeatable read. The app keeps REPEATABLE READ for bookings.</p></div>
+      </div>
+      <div class="trust-item">
+        <span class="routine-icon tone-blue"><svg class="icon"><use href="#i-database"></use></svg></span>
+        <div><strong>Rollback and savepoint work</strong><p>An inserted booking vanished after ROLLBACK. With SAVEPOINT, the booking stayed and only the payment was rolled back.</p></div>
+      </div>
+      <div class="trust-item">
+        <span class="routine-icon tone-green"><svg class="icon"><use href="#i-shield"></use></svg></span>
+        <div><strong>Restore drill passed</strong><p>A full backup restored 279 rows, 2 triggers and 4 routines. InnoDB redo and undo logs handle crash recovery. Binlog replay is documented, not run.</p></div>
+      </div>
+    </div>
+  </article>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.QUERY_PRESETS = {{ presets|tojson }};
+</script>
+{% endblock %}

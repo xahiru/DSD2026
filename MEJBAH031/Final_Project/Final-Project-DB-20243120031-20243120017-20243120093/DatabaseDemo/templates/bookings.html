@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Bookings{% endblock %}
+{% block eyebrow %}Workspace · Reservations{% endblock %}
+{% block page_title %}Bookings{% endblock %}
+
+{% block content %}
+<div class="filter-bar card reveal">
+  <div class="pill-tabs" id="bookingTabs" role="tablist" aria-label="Filter bookings by status">
+    <button class="pill is-active" type="button" data-booking-filter="All">All <b>{{ total }}</b></button>
+    <button class="pill" type="button" data-booking-filter="Booked">Booked <b>{{ counts.get('Booked', 0) }}</b></button>
+    <button class="pill" type="button" data-booking-filter="CheckedIn">Checked in <b>{{ counts.get('CheckedIn', 0) }}</b></button>
+    <button class="pill" type="button" data-booking-filter="CheckedOut">Checked out <b>{{ counts.get('CheckedOut', 0) }}</b></button>
+    <button class="pill" type="button" data-booking-filter="Cancelled">Cancelled <b>{{ counts.get('Cancelled', 0) }}</b></button>
+  </div>
+  <div class="filter-right">
+    <label class="search-box">
+      <svg class="icon"><use href="#i-search"></use></svg>
+      <input type="search" id="bookingSearch" placeholder="Guest, room, booking #…" aria-label="Search bookings">
+    </label>
+  </div>
+</div>
+
+<div class="result-line">
+  <span id="bookingVisibleCount">Showing {{ total }} bookings</span>
+  <span class="result-hint">Check in and check out call the real stored procedures.</span>
+</div>
+
+<article class="card table-card reveal">
+  <div class="table-scroll">
+    <table class="table bookings-table" id="bookingsTable">
+      <thead>
+        <tr>
+          <th>Booking</th>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Stay</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Payment</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr data-booking-status="{{ b.status }}" data-booking-id="{{ b.booking_id }}">
+          <td>
+            <strong class="booking-id">#{{ b.booking_id }}</strong>
+            <span class="cell-sub">{{ b.created_at|datefmt('%d %b %Y') }}</span>
+          </td>
+          <td>
+            <div class="person-cell">
+              <span class="avatar avatar-soft tone-{{ loop.index0 % 5 }}">{{ b.guest_name|initials }}</span>
+              <div><strong>{{ b.guest_name }}</strong><span>{{ b.guest_email }}</span></div>
+            </div>
+          </td>
+          <td>
+            <strong>{{ b.room_number }}</strong>
+            <span class="cell-sub">{{ b.type_name }} · Floor {{ b.floor }}</span>
+          </td>
+          <td>
+            <span class="stay-dates">{{ b.check_in_date|datefmt('%d %b') }} → {{ b.check_out_date|datefmt('%d %b') }}</span>
+            <span class="cell-sub">{{ b.nights }} {{ 'night' if b.nights == 1 else 'nights' }}</span>
+          </td>
+          <td class="money-cell">¥{{ b.total_amount|money }}</td>
+          <td><span class="badge badge-{{ b.status|lower }}">{{ b.status|pretty }}</span></td>
+          <td>
+            <span class="badge badge-{{ b.payment_status|lower }}">{{ b.payment_status|pretty }}</span>
+            <span class="cell-sub">{{ b.method }}</span>
+          </td>
+          <td>
+            {% if b.status in ['Booked', 'CheckedIn'] %}
+            <div class="row-actions">
+              {% if b.status == 'Booked' %}
+              <button class="act-btn act-checkin" type="button" data-booking-action="check-in"
+                      data-id="{{ b.booking_id }}" data-guest="{{ b.guest_name }}" data-room="{{ b.room_number }}" title="Check in">
+                <svg class="icon"><use href="#i-login"></use></svg><span>Check in</span>
+              </button>
+              {% elif b.status == 'CheckedIn' %}
+              <button class="act-btn act-checkout" type="button" data-booking-action="check-out"
+                      data-id="{{ b.booking_id }}" data-guest="{{ b.guest_name }}" data-room="{{ b.room_number }}" data-method="{{ b.method }}" title="Check out">
+                <svg class="icon"><use href="#i-logout"></use></svg><span>Check out</span>
+              </button>
+              {% endif %}
+              <button class="act-btn act-cancel" type="button" data-booking-action="cancel"
+                      data-id="{{ b.booking_id }}" data-guest="{{ b.guest_name }}" data-room="{{ b.room_number }}" title="Cancel booking" aria-label="Cancel booking #{{ b.booking_id }}">
+                <svg class="icon"><use href="#i-x"></use></svg>
+              </button>
+            </div>
+            {% else %}
+            <span class="muted">Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+
+<div class="empty-state card" id="bookingsEmpty" hidden>
+  <span class="empty-icon"><svg class="icon"><use href="#i-search"></use></svg></span>
+  <h3>No bookings match</h3>
+  <p>Try a different status or clear the search text.</p>
+  <button class="btn btn-ghost btn-sm" type="button" id="bookingClearFilters">Clear filters</button>
+</div>
+{% endblock %}

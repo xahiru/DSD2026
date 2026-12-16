@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block eyebrow %}Workspace · Front desk{% endblock %}
+{% block page_title %}Overview{% endblock %}
+
+{% block content %}
+<section class="hero reveal">
+  <div class="hero-copy">
+    <span class="hero-kicker"><span class="pulse-dot pulse-dot-light"></span> Live from hotel_booking_db</span>
+    <h2>Every stay,<br><em>beautifully managed.</em></h2>
+    <p>Welcome back, Zhou Ming. Rooms, guests, payments and reports all run on one MySQL database. Create a booking and watch the triggers and procedures work.</p>
+    <div class="hero-actions">
+      <button class="btn btn-gold btn-glow" type="button" data-open-booking>
+        <svg class="icon"><use href="#i-plus"></use></svg><span>Create a booking</span>
+      </button>
+      <a href="{{ url_for('rooms') }}" class="btn btn-glass">
+        <span>Explore rooms</span><svg class="icon"><use href="#i-arrow"></use></svg>
+      </a>
+    </div>
+    <div class="hero-trust">
+      <span><svg class="icon"><use href="#i-shield"></use></svg> ACID transactions</span>
+      <span><svg class="icon"><use href="#i-lock"></use></svg> Role-based access</span>
+      <span><svg class="icon"><use href="#i-clock"></use></svg> 11 tuned queries</span>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <img src="{{ url_for('static', filename='img/hero.jpg') }}" alt="Aurelia Hotel lobby at dusk">
+    <div class="hero-shade"></div>
+    <div class="floating-card floating-top">
+      <span class="fc-icon"><svg class="icon"><use href="#i-wallet"></use></svg></span>
+      <div><span>Paid revenue</span><strong>¥{{ money.paid|money }}</strong></div>
+    </div>
+    <div class="floating-card floating-bottom">
+      <span class="fc-avatar">RM</span>
+      <div><strong>{{ booking_counts.get('CheckedIn', 0) }} guests in-house</strong><span>across {{ occupied }} occupied rooms</span></div>
+      <span class="fc-live">Live</span>
+    </div>
+  </div>
+</section>
+
+<section class="stats-grid">
+  <article class="stat-card reveal" style="--d: 40ms">
+    <div class="stat-top">
+      <span class="stat-icon tone-amber"><svg class="icon"><use href="#i-wallet"></use></svg></span>
+      <span class="stat-trend"><svg class="icon"><use href="#i-trend"></use></svg> {{ money.paid_count }} paid</span>
+    </div>
+    <span class="stat-label">Total revenue collected</span>
+    <strong class="stat-value" data-count="{{ money.paid }}" data-prefix="¥">¥{{ money.paid|money }}</strong>
+    <span class="stat-sub">Jan – Jun 2026 · peak month {{ peak.label if peak else '—' }}</span>
+  </article>
+
+  <article class="stat-card reveal" style="--d: 100ms">
+    <div class="stat-top">
+      <span class="stat-icon tone-coral"><svg class="icon"><use href="#i-bed"></use></svg></span>
+      <span class="stat-trend stat-trend-neutral">{{ occupied }} of {{ total_rooms }} rooms</span>
+    </div>
+    <span class="stat-label">Current occupancy</span>
+    <strong class="stat-value" data-count="{{ occ_pct }}" data-suffix="%" data-decimals="1">{{ occ_pct }}%</strong>
+    <div class="mini-progress"><span style="width: {{ occ_pct }}%"></span></div>
+  </article>
+
+  <article class="stat-card reveal" style="--d: 160ms">
+    <div class="stat-top">
+      <span class="stat-icon tone-teal"><svg class="icon"><use href="#i-grid"></use></svg></span>
+      <span class="stat-trend stat-trend-neutral">{{ maintenance }} in maintenance</span>
+    </div>
+    <span class="stat-label">Rooms ready to sell</span>
+    <strong class="stat-value" data-count="{{ available }}">{{ available }}</strong>
+    <span class="stat-sub">{{ avail_pct }}% of all rooms are open right now</span>
+  </article>
+
+  <article class="stat-card reveal" style="--d: 220ms">
+    <div class="stat-top">
+      <span class="stat-icon tone-blue"><svg class="icon"><use href="#i-clock"></use></svg></span>
+      <span class="stat-trend stat-trend-warn">{{ money.pending_count }} to collect</span>
+    </div>
+    <span class="stat-label">Pending payments</span>
+    <strong class="stat-value" data-count="{{ money.pending }}" data-prefix="¥">¥{{ money.pending|money }}</strong>
+    <span class="stat-sub">From upcoming and current bookings</span>
+  </article>
+</section>
+
+<section class="dash-grid">
+  <article class="card chart-card reveal" style="--d: 80ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q4 · Monthly revenue</span>
+        <h2>Revenue pulse</h2>
+        <p class="card-sub">Paid payments in each month of 2026.</p>
+      </div>
+      {% if peak %}
+      <span class="peak-pill"><svg class="icon"><use href="#i-sparkle"></use></svg> Peak {{ peak.label }} · ¥{{ peak.revenue|money }}</span>
+      {% endif %}
+    </div>
+
+    <div class="bar-chart" role="img" aria-label="Monthly paid revenue from January to June 2026">
+      {% for row in monthly %}
+      <div class="bar-col" title="{{ row.label }} 2026: ¥{{ row.revenue|money }} from {{ row.paid_bookings }} paid bookings">
+        <span class="bar-value">¥{{ '%.1f'|format(row.revenue / 1000) }}k</span>
+        <div class="bar-track">
+          <div class="bar-fill {{ 'is-peak' if peak and row.month == peak.month }}" style="height: {{ row.revenue|pct(max_revenue) }}%; --d: {{ loop.index0 * 90 }}ms;"></div>
+        </div>
+        <span class="bar-label">{{ row.label }}</span>
+        <span class="bar-sub">{{ row.paid_bookings }} paid</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="chart-foot">
+      <span><strong>¥{{ money.paid|money }}</strong> collected across {{ monthly|length }} months</span>
+      <a href="{{ url_for('insights') }}" class="text-link">Full report <svg class="icon"><use href="#i-arrow"></use></svg></a>
+    </div>
+  </article>
+
+  <article class="card status-card reveal" style="--d: 140ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Live room status</span>
+        <h2>Rooms right now</h2>
+      </div>
+    </div>
+    <div class="donut-wrap">
+      <div class="donut" style="background: {{ donut_style }};">
+        <div class="donut-hole">
+          <strong>{{ total_rooms }}</strong>
+          <span>rooms</span>
+        </div>
+      </div>
+      <ul class="donut-legend">
+        <li>
+          <span class="legend-dot dot-teal"></span>
+          <div><strong>Available</strong><span>{{ available }} rooms</span></div>
+          <b>{{ avail_pct }}%</b>
+        </li>
+        <li>
+          <span class="legend-dot dot-coral"></span>
+          <div><strong>Occupied</strong><span>{{ occupied }} rooms</span></div>
+          <b>{{ occ_pct }}%</b>
+        </li>
+        <li>
+          <span class="legend-dot dot-slate"></span>
+          <div><strong>Maintenance</strong><span>{{ maintenance }} room</span></div>
+          <b>{{ maint_pct }}%</b>
+        </li>
+      </ul>
+    </div>
+    <a href="{{ url_for('rooms') }}" class="status-link">
+      <span>Open the room board</span><svg class="icon"><use href="#i-arrow"></use></svg>
+    </a>
+  </article>
+</section>
+
+<section class="dash-grid-2">
+  <article class="card reveal" style="--d: 80ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Latest activity</span>
+        <h2>Recent bookings</h2>
+      </div>
+      <a href="{{ url_for('bookings') }}" class="text-link">View all {{ total_bookings }} <svg class="icon"><use href="#i-arrow"></use></svg></a>
+    </div>
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr><th>Guest</th><th>Room</th><th>Stay</th><th>Total</th><th>Status</th><th>Payment</th></tr>
+        </thead>
+        <tbody>
+          {% for b in recent %}
+          <tr>
+            <td>
+              <div class="person-cell">
+                <span class="avatar avatar-soft tone-{{ loop.index0 % 5 }}">{{ b.guest_name|initials }}</span>
+                <div><strong>{{ b.guest_name }}</strong><span>{{ b.guest_email }}</span></div>
+              </div>
+            </td>
+            <td><strong>{{ b.room_number }}</strong><span class="cell-sub">{{ b.type_name }}</span></td>
+            <td>{{ b.check_in_date|datefmt('%d %b') }} → {{ b.check_out_date|datefmt('%d %b') }}<span class="cell-sub">{{ b.nights }} {{ 'night' if b.nights == 1 else 'nights' }}</span></td>
+            <td class="money-cell">¥{{ b.total_amount|money }}</td>
+            <td><span class="badge badge-{{ b.status|lower }}">{{ b.status|pretty }}</span></td>
+            <td><span class="badge badge-{{ b.payment_status|lower }}">{{ b.payment_status|pretty }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <div class="side-stack">
+    <article class="card arrivals-card reveal" style="--d: 140ms">
+      <div class="card-head">
+        <div>
+          <span class="eyebrow">Next arrivals</span>
+          <h2>Upcoming stays</h2>
+        </div>
+        <span class="count-pill">{{ booking_counts.get('Booked', 0) }}</span>
+      </div>
+      <ul class="arrival-list">
+        {% for a in upcoming %}
+        <li>
+          <div class="date-badge">
+            <span>{{ a.check_in_date|datefmt('%b') }}</span>
+            <strong>{{ a.check_in_date|datefmt('%d') }}</strong>
+          </div>
+          <div class="arrival-copy">
+            <strong>{{ a.guest_name }}</strong>
+            <span>Room {{ a.room_number }} · {{ a.type_name }} · {{ (a.check_out_date - a.check_in_date).days }} nights</span>
+          </div>
+          <span class="arrival-price">¥{{ a.total_amount|money }}</span>
+        </li>
+        {% else %}
+        <li class="empty-inline">No upcoming arrivals.</li>
+        {% endfor %}
+      </ul>
+    </article>
+
+    <article class="card roommap-card reveal" style="--d: 200ms">
+      <div class="card-head">
+        <div>
+          <span class="eyebrow">30 rooms · 5 floors</span>
+          <h2>Room map</h2>
+        </div>
+        <a href="{{ url_for('rooms') }}" class="text-link">Open <svg class="icon"><use href="#i-arrow"></use></svg></a>
+      </div>
+      <div class="roommap">
+        {% for room in rooms_grid %}
+        <a href="{{ url_for('rooms') }}?highlight={{ room.room_number }}" class="room-chip room-chip--{{ room.status|lower }}" title="Room {{ room.room_number }} · {{ room.type_name }} · {{ room.status }}">{{ room.room_number }}</a>
+        {% endfor %}
+      </div>
+      <div class="roommap-legend">
+        <span><i class="dot-teal"></i>Available</span>
+        <span><i class="dot-coral"></i>Occupied</span>
+        <span><i class="dot-slate"></i>Maintenance</span>
+      </div>
+    </article>
+  </div>
+</section>
+{% endblock %}

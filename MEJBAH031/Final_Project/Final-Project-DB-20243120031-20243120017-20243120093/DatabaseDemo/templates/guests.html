@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Guests{% endblock %}
+{% block eyebrow %}Workspace · Guest book{% endblock %}
+{% block page_title %}Guests{% endblock %}
+
+{% block content %}
+<div class="filter-bar card reveal">
+  <div class="guest-summary">
+    <span class="summary-chip"><strong>{{ guests|length }}</strong> guests</span>
+    <span class="summary-chip"><strong>{{ with_bookings }}</strong> with active bookings</span>
+    <span class="summary-chip"><strong>{{ countries|length }}</strong> countries</span>
+  </div>
+  <div class="filter-right">
+    <label class="search-box">
+      <svg class="icon"><use href="#i-search"></use></svg>
+      <input type="search" id="guestSearch" placeholder="Name, email, phone…" aria-label="Search guests">
+    </label>
+    <select id="guestCountryFilter" class="select-compact" aria-label="Filter by country">
+      <option value="">All countries</option>
+      {% for country in countries %}<option value="{{ country }}">{{ country }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary btn-sm" type="button" id="openGuestModal">
+      <svg class="icon"><use href="#i-plus"></use></svg><span>Add guest</span>
+    </button>
+  </div>
+</div>
+
+<div class="result-line">
+  <span id="guestVisibleCount">Showing {{ guests|length }} guests</span>
+  <span class="result-hint">Lifetime value leaves out cancelled bookings.</span>
+</div>
+
+<section class="guest-grid" id="guestGrid">
+  {% for g in guests %}
+  <article class="guest-card reveal" style="--d: {{ (loop.index0 % 8) * 45 }}ms"
+           data-guest-search="{{ g.first_name }} {{ g.last_name }} {{ g.email }} {{ g.phone or '' }} {{ g.country }}"
+           data-country="{{ g.country }}">
+    <div class="guest-top">
+      <span class="avatar avatar-lg tone-{{ loop.index0 % 5 }}">{{ g.first_name|initials(g.last_name) }}</span>
+      <div class="guest-name">
+        <h3>{{ g.first_name }} {{ g.last_name }}</h3>
+        <span><svg class="icon"><use href="#i-pin"></use></svg>{{ g.country }}</span>
+      </div>
+      <span class="guest-id">#{{ g.guest_id }}</span>
+    </div>
+    <div class="guest-contact">
+      <span><svg class="icon"><use href="#i-mail"></use></svg>{{ g.email }}</span>
+      <span><svg class="icon"><use href="#i-phone"></use></svg>{{ g.phone or 'No phone number' }}</span>
+    </div>
+    <div class="guest-stats">
+      <div><strong>{{ g.booking_count }}</strong><span>active bookings</span></div>
+      <div><strong>¥{{ g.lifetime_value|money }}</strong><span>lifetime value</span></div>
+      <div><strong>{{ g.last_stay|datefmt('%b %Y') if g.last_stay else '—' }}</strong><span>last stay</span></div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="empty-state card" id="guestsEmpty" hidden>
+  <span class="empty-icon"><svg class="icon"><use href="#i-search"></use></svg></span>
+  <h3>No guests match</h3>
+  <p>Try another name, country or clear the filters.</p>
+  <button class="btn btn-ghost btn-sm" type="button" id="guestClearFilters">Clear filters</button>
+</div>
+
+<!-- Add guest modal -->
+<div class="modal-backdrop" id="guestModal" hidden>
+  <div class="modal modal-small" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">Guest book</span>
+        <h2 id="guestModalTitle">Add a new guest</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close-modal aria-label="Close guest form">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <form id="guestForm" novalidate>
+      <div class="form-grid">
+        <label class="field"><span>First name</span><input type="text" id="gfFirst" maxlength="40" placeholder="e.g. Amina" required></label>
+        <label class="field"><span>Last name</span><input type="text" id="gfLast" maxlength="40" placeholder="e.g. Rahman" required></label>
+        <label class="field field-wide"><span>Email</span><input type="email" id="gfEmail" maxlength="100" placeholder="amina@example.com" required></label>
+        <label class="field"><span>Phone <em>optional</em></span><input type="text" id="gfPhone" maxlength="20" placeholder="+86-138…"></label>
+        <label class="field"><span>Country</span><input type="text" id="gfCountry" maxlength="40" list="countryList" value="China"></label>
+      </div>
+      <datalist id="countryList">
+        {% for country in countries %}<option value="{{ country }}"></option>{% endfor %}
+      </datalist>
+      <div class="form-error" id="guestError" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="guestSubmit">
+          <span class="btn-label">Save guest</span><svg class="icon"><use href="#i-arrow"></use></svg>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
