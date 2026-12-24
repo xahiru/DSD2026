@@ -1,0 +1,255 @@
+
+======================================================================
+CONCURRENCY EXPERIMENTS - scholarship_db (MySQL 8.0)
+======================================================================
+
+======================================================================
+T1  DUPLICATE SUBMISSION RACE (UNIQUE constraint + row lock)
+======================================================================
+--- session A (starts first, inserts at t=3s, commits at t=5s) (exit code 0) ---
++------------------------------+
+| a_sees_existing_applications |
++------------------------------+
+|                            0 |
++------------------------------+
++-----------------------+
+| a_delay_before_insert |
++-----------------------+
+|                     0 |
++-----------------------+
++----------------------+
+| a_delay_after_insert |
++----------------------+
+|                    0 |
++----------------------+
++---------------------+
+| result              |
++---------------------+
+| SESSION A COMMITTED |
++---------------------+
+--- session B (starts 0.5s later, INSERT at t=3.7s waits for A) (exit code 1) ---
++------------------------------+
+| b_sees_existing_applications |
++------------------------------+
+|                            0 |
++------------------------------+
++-----------------------+
+| b_delay_before_insert |
++-----------------------+
+|                     0 |
++-----------------------+
+ERROR 1062 (23000) at line 15: Duplicate entry '20243120001-11' for key 'application.uq_application_student_cycle'
+
+Verification after both sessions:
++----------------+-------------+----------+-----------+--------------------------------------+
+| application_id | student_id  | cycle_id | status    | statement                            |
++----------------+-------------+----------+-----------+--------------------------------------+
+|             56 | 20243120001 |       11 | submitted | Concurrent submission from session A |
++----------------+-------------+----------+-----------+--------------------------------------+
+
+Conclusion: B's application-level duplicate check saw 0 rows, but the UNIQUE index uq_application_student_cycle made B wait for A and then rejected it with ERROR 1062. Exactly one application exists.
+
+======================================================================
+T2  QUOTA RACE: NAIVE (no cycle lock)  vs  FIXED (stored procedure)
+======================================================================
+
+[T2-naive] two sessions read awarded_count = 0, sleep, then each awards 3 candidates
+--- session A (awards applications 42, 43, 44) (exit code 0) ---
++-----------------------+
+| a_sees_awarded_before |
++-----------------------+
+|                     0 |
++-----------------------+
++---------------------+
+| result              |
++---------------------+
+| SESSION A COMMITTED |
++---------------------+
+--- session B (awards applications 45, 46, 47) (exit code 0) ---
++-----------------------+
+| b_sees_awarded_before |
++-----------------------+
+|                     0 |
++-----------------------+
++---------------------+
+| result              |
++---------------------+
+| SESSION B COMMITTED |
++---------------------+
+
+Verification after naive allocation (quota of cycle 9 is 3, amount 5000 each):
++-------+----------------+---------------+----------+
+| quota | awards_created | total_awarded | budget   |
++-------+----------------+---------------+----------+
+|     3 |              6 |      30000.00 | 15000.00 |
++-------+----------------+---------------+----------+
++----------+----------------+---------+---------------+---------+
+| award_id | application_id | rank_no | student_name  | amount  |
++----------+----------------+---------+---------------+---------+
+|       26 |             42 |       1 | NISHA KARKI   | 5000.00 |
+|       27 |             43 |       2 | ZHOU MEI      | 5000.00 |
+|       28 |             44 |       3 | ANITA RAI     | 5000.00 |
+|       29 |             45 |       4 | ZHU WEI       | 5000.00 |
+|       30 |             46 |       5 | MAGAR KRISHNA | 5000.00 |
+|       31 |             47 |       6 | SUN JIE       | 5000.00 |
++----------+----------------+---------+---------------+---------+
+
+Conclusion: 6 awards (30000.00) were created for a quota of 3 (15000.00) - OVER-AWARD. The trigger's quota check uses the transaction's snapshot, so it could not see the other uncommitted batch; the unique key only prevents awarding the SAME application twice.
+
+[T2-fixed] the same race using sp_allocate_scholarships() (SELECT ... FOR UPDATE on the cycle row)
+--- session A (holds the cycle row lock, commits first) (exit code 0) ---
++-----------------------------+
+| awards_created_by_session_a |
++-----------------------------+
+|                           3 |
++-----------------------------+
+--- session B (waits on the lock, then re-counts) (exit code 0) ---
++-----------------------------+
+| awards_created_by_session_b |
++-----------------------------+
+|                           0 |
++-----------------------------+
+
+Verification after fixed allocation:
++-------+----------------+---------------+----------+
+| quota | awards_created | total_awarded | budget   |
++-------+----------------+---------------+----------+
+|     3 |              3 |      15000.00 | 15000.00 |
++-------+----------------+---------------+----------+
++----------+----------------+---------+--------------+---------+----------+
+| award_id | application_id | rank_no | student_name | amount  | status   |
++----------+----------------+---------+--------------+---------+----------+
+|       32 |             42 |       1 | NISHA KARKI  | 5000.00 | approved |
+|       33 |             43 |       2 | ZHOU MEI     | 5000.00 | approved |
+|       34 |             44 |       3 | ANITA RAI    | 5000.00 | approved |
++----------+----------------+---------+--------------+---------+----------+
+
+Conclusion: session B blocked on the cycle row lock until A committed, then saw the 3 existing awards and created 0. Exactly 3 awards (15000.00) within the quota.
+
+======================================================================
+T3  ISOLATION LEVELS
+======================================================================
+
+[T3a] non-repeatable read: reader reads cycle 12 status twice; writer changes it between the reads
+
+reader isolation = READ COMMITTED
+--- reader (exit code 0) ---
++------------+
+| first_read |
++------------+
+| draft      |
++------------+
++----------------------+
+| reader_sleep_seconds |
++----------------------+
+|                    0 |
++----------------------+
++-------------+
+| second_read |
++-------------+
+| open        |
++-------------+
+--- writer (starts 0.6s later) (exit code 0) ---
++---------------------------------------------------------+
+| writer_result                                           |
++---------------------------------------------------------+
+| writer committed: cycle 12 status changed draft -> open |
++---------------------------------------------------------+
+
+reader isolation = REPEATABLE READ
+--- reader (exit code 0) ---
++------------+
+| first_read |
++------------+
+| draft      |
++------------+
++----------------------+
+| reader_sleep_seconds |
++----------------------+
+|                    0 |
++----------------------+
++-------------+
+| second_read |
++-------------+
+| draft       |
++-------------+
+--- writer (starts 0.6s later) (exit code 0) ---
++---------------------------------------------------------+
+| writer_result                                           |
++---------------------------------------------------------+
+| writer committed: cycle 12 status changed draft -> open |
++---------------------------------------------------------+
+
+Conclusion: under READ COMMITTED the second read sees 'open' (non-repeatable read); under REPEATABLE READ it still sees 'draft' because the snapshot is fixed at the first read.
+
+[T3b] phantom read: reader counts applications of cycle 12; writer inserts a new application between the reads
+
+reader isolation = READ COMMITTED
+--- reader (exit code 0) ---
++-------------+
+| first_count |
++-------------+
+|           0 |
++-------------+
++----------------------+
+| reader_sleep_seconds |
++----------------------+
+|                    0 |
++----------------------+
++--------------+
+| second_count |
++--------------+
+|            1 |
++--------------+
+--- writer (starts 0.6s later) (exit code 0) ---
++---------------------------------------------------------+
+| writer_result                                           |
++---------------------------------------------------------+
+| writer committed: new application inserted for cycle 12 |
++---------------------------------------------------------+
+
+reader isolation = REPEATABLE READ
+--- reader (exit code 0) ---
++-------------+
+| first_count |
++-------------+
+|           0 |
++-------------+
++----------------------+
+| reader_sleep_seconds |
++----------------------+
+|                    0 |
++----------------------+
++--------------+
+| second_count |
++--------------+
+|            0 |
++--------------+
+--- writer (starts 0.6s later) (exit code 0) ---
++---------------------------------------------------------+
+| writer_result                                           |
++---------------------------------------------------------+
+| writer committed: new application inserted for cycle 12 |
++---------------------------------------------------------+
+
+reader isolation = SERIALIZABLE (writer has innodb_lock_wait_timeout = 2s)
+--- reader (exit code 0) ---
++-------------+
+| first_count |
++-------------+
+|           0 |
++-------------+
++----------------------+
+| reader_sleep_seconds |
++----------------------+
+|                    0 |
++----------------------+
++--------------+
+| second_count |
++--------------+
+|            0 |
++--------------+
+--- writer (starts 0.6s later, tries to insert into the locked range) (exit code 1) ---
+ERROR 1205 (HY000) at line 5: Lock wait timeout exceeded; try restarting transaction
+
+Conclusion: READ COMMITTED allows both the non-repeatable read and the phantom row; REPEATABLE READ prevents both via a consistent snapshot; SERIALIZABLE additionally blocks the writer with a gap lock (lock wait timeout), so the phantom is impossible.

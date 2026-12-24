@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1 class="page-title">{{ greeting }}, {{ g.user.first_name }}.</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('cycles') }}">All cycles {{ icon('arrow', 15) }}</a>
+  </div>
+</header>
+
+<div class="stat-row">
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-blue">{{ icon('file', 17) }}</span><span>Applications</span></div>
+    <p class="stat-value">{{ counts.total }}</p>
+    <p class="stat-foot">{{ counts.submitted }} submitted · {{ counts.under_review }} under review</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-amber">{{ icon('pen', 17) }}</span><span>Under review</span></div>
+    <p class="stat-value">{{ counts.under_review }}</p>
+    <p class="stat-foot">awaiting committee decision</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-violet">{{ icon('sparkle', 17) }}</span><span>Awards</span></div>
+    <p class="stat-value">{{ award_totals.count }}</p>
+    <p class="stat-foot">{{ counts.awarded }} applications awarded</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-green">{{ icon('banknote', 17) }}</span><span>Funds awarded</span></div>
+    <p class="stat-value">{{ money(award_totals.total) }}</p>
+    <p class="stat-foot">across all cycles</p>
+  </div>
+</div>
+
+<div class="cols-main">
+  <div class="stack">
+    <section class="card card-flush reveal">
+      <div class="card-head">
+        <h2>Cycle watch</h2>
+        <span class="muted small">{{ cycles|length }} active or upcoming</span>
+      </div>
+      {% if cycles %}
+      <div class="cycle-list">
+        {% for c in cycles %}
+        {% set used = pct(c.awards_count, c.quota) %}
+        <a class="cycle-row" href="{{ url_for('cycle_detail', cycle_id=c.cycle_id) }}">
+          <span class="row-icon row-icon-lg">{{ c.scholarship_code }}</span>
+          <span class="cycle-main">
+            <span class="cell-title">{{ c.scholarship_name }}</span>
+            <span class="cell-sub">{{ c.term_name }} · {{ c.applications_count }} application{{ '' if c.applications_count == 1 else 's' }}</span>
+          </span>
+          <span class="cycle-progress">
+            <span class="cycle-progress-top"><strong>{{ c.awards_count }}/{{ c.quota }}</strong><span>awarded</span></span>
+            <span class="bar"><span style="width: {{ used }}%"></span></span>
+          </span>
+          <span class="cycle-status">{{ pill(c.status, 'cycle') }}</span>
+          <span class="cell-arrow">{{ icon('chevron-right', 16) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty"><p class="empty-title">No active cycles.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="card card-flush reveal">
+      <div class="card-head">
+        <div>
+          <h2>{{ focus.scholarship_name if focus else 'Ranking' }}</h2>
+          {% if focus %}<p class="card-sub">Cycle {{ focus.cycle_id }} · {{ focus.term_name }} · weighted score</p>{% endif %}
+        </div>
+        {% if focus %}
+        <a class="link" href="{{ url_for('cycle_detail', cycle_id=focus.cycle_id) }}">Open cycle {{ icon('arrow', 14) }}</a>
+        {% endif %}
+      </div>
+      {% if ranking %}
+      <div class="rank-list">
+        {% for row in ranking %}
+        <a class="rank-row" href="{{ url_for('application_detail', application_id=row.application_id) }}">
+          <span class="rank-no{% if row.rank_no == 1 %} rank-top{% endif %}">{{ row.rank_no }}</span>
+          <span class="avatar avatar-sm">{{ avatar_initials(row.student_name) }}</span>
+          <span class="rank-main">
+            <span class="cell-title">{{ row.student_name|title }}</span>
+            <span class="cell-sub">{{ row.student_id }} · {{ row.review_count }} review{{ '' if row.review_count == 1 else 's' }}</span>
+          </span>
+          <span class="rank-score">{{ '%.2f'|format(row.final_score|float) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">
+        <p class="empty-title">No ranked applications yet.</p>
+        <p class="empty-text">Scores appear once reviews are submitted.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Application mix</h2>
+        <span class="muted small">{{ counts.total }} total</span>
+      </div>
+      <div class="segbar" aria-hidden="true">
+        <span class="seg seg-blue" style="width: {{ pct(counts.submitted, counts.total) }}%"></span>
+        <span class="seg seg-amber" style="width: {{ pct(counts.under_review, counts.total) }}%"></span>
+        <span class="seg seg-green" style="width: {{ pct(counts.awarded, counts.total) }}%"></span>
+        <span class="seg seg-rose" style="width: {{ pct(counts.rejected, counts.total) }}%"></span>
+      </div>
+      <div class="legend">
+        <div><span class="legend-dot seg-blue"></span><span>Submitted</span><strong>{{ counts.submitted }}</strong></div>
+        <div><span class="legend-dot seg-amber"></span><span>Under review</span><strong>{{ counts.under_review }}</strong></div>
+        <div><span class="legend-dot seg-green"></span><span>Awarded</span><strong>{{ counts.awarded }}</strong></div>
+        <div><span class="legend-dot seg-rose"></span><span>Rejected</span><strong>{{ counts.rejected }}</strong></div>
+      </div>
+    </section>
+
+    {% if focus %}
+    {% set remaining = focus.quota - focus.awards_count %}
+    <section class="card card-tint reveal">
+      <p class="mini-label">In focus</p>
+      <h2 class="tint-title">{{ focus.scholarship_name }}</h2>
+      <p class="tint-sub">Cycle {{ focus.cycle_id }} · {{ focus.term_name }}</p>
+      <div class="tint-grid">
+        <div><span>Quota</span><strong>{{ focus.quota }}</strong></div>
+        <div><span>Awarded</span><strong>{{ focus.awards_count }}</strong></div>
+        <div><span>Remaining</span><strong>{{ remaining }}</strong></div>
+      </div>
+      <div class="tint-foot">
+        <span class="muted small">{{ icon('calendar', 14) }} {{ datefmt(focus.deadline) }}</span>
+        <a class="btn btn-ink btn-sm" href="{{ url_for('cycle_detail', cycle_id=focus.cycle_id) }}">{{ 'Review & allocate' if remaining > 0 and focus.status in ('reviewing', 'closed') else 'Open cycle' }} {{ icon('arrow', 14) }}</a>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

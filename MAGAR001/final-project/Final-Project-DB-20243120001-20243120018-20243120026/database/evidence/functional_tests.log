@@ -1,0 +1,180 @@
+
+========================================================================
+FUNCTIONAL TESTS - scholarship_db (procedures, triggers, security)
+========================================================================
+
+========================================================================
+A. STORED PROCEDURES
+========================================================================
+-- sp_submit_application: happy path (student 20243120001, open cycle 11)
+[PASS] sp_submit_application creates an application -> application_id=54
+   created rows: documents=1, status_log=1
+[PASS] submission creates documents and a status log entry
+-- sp_submit_application rejects a duplicate application
+   statement : CALL sp_submit_application('20243120001', 11, 'Duplicate', 15000, 'x.pdf', NULL, @id);
+   result    : ERROR 1644 (45000) at line 1: Duplicate application for this cycle
+[PASS] sp_submit_application rejects a duplicate application -> expected error containing 'Duplicate application'
+
+-- sp_submit_application: student role (login s20243120018) submits for cycle 11
+[PASS] role_student can execute sp_submit_application -> 55
+
+-- sp_submit_application: a student cannot submit for another student
+-- sp_submit_application rejects submitting for another student
+   statement : CALL sp_submit_application('20243120018', 11, 'Spoofed application', 15000, 'x.pdf', NULL, @id);
+   result    : ERROR 1644 (45000) at line 1: Students may only submit their own application
+[PASS] sp_submit_application rejects submitting for another student -> expected error containing 'own application'
+-- sp_submit_application rejects a draft (not open) cycle
+   statement : CALL sp_submit_application('20243120001', 12, 'Draft cycle', 15000, 'x.pdf', NULL, @id);
+   result    : ERROR 1644 (45000) at line 1: Scholarship cycle is not open for applications
+[PASS] sp_submit_application rejects a draft (not open) cycle -> expected error containing 'not open'
+-- sp_submit_application rejects an academically ineligible student (20243120037)
+   statement : CALL sp_submit_application('20243120037', 11, 'Not eligible', 15000, 'x.pdf', NULL, @id);
+   result    : ERROR 1644 (45000) at line 1: Cumulative GPA is below the cycle requirement
+[PASS] sp_submit_application rejects an academically ineligible student (20243120037) -> expected error containing 'Cumulative GPA is below'
+-- sp_submit_application rejects negative family income
+   statement : CALL sp_submit_application('20243120026', 11, 'Bad income', -5, 'x.pdf', NULL, @id);
+   result    : ERROR 1644 (45000) at line 1: Family income must be a non-negative number
+[PASS] sp_submit_application rejects negative family income -> expected error containing 'Family income must be'
+
+-- sp_disburse_award: over-payment is rejected (award 21: 3000 total, 1500 already paid)
+-- sp_disburse_award rejects payment above remaining balance
+   statement : CALL sp_disburse_award(21, 2000.00, 'bank_transfer', 'REF-DEMO-OVER', @d);
+   result    : ERROR 1644 (45000) at line 1: Disbursement exceeds the remaining award balance
+[PASS] sp_disburse_award rejects payment above remaining balance -> expected error containing 'exceeds the remaining award balance'
+
+-- sp_disburse_award: happy path pays the remaining 1500.00 and closes the award
+   result: 44 | award_status=disbursed
+[PASS] sp_disburse_award pays an installment
+-- sp_allocate_scholarships rejects a draft cycle
+   statement : CALL sp_allocate_scholarships(12, @n);
+   result    : ERROR 1644 (45000) at line 1: Cycle is not ready for award allocation
+[PASS] sp_allocate_scholarships rejects a draft cycle -> expected error containing 'not ready for award allocation'
+
+========================================================================
+B. TRIGGERS
+========================================================================
+-- 1. conflict-of-interest trigger: reviewer 1 (CS) assigned to an application of a CS student
+   result: conflict_flag=1
+[PASS] trg_assignment_before_insert sets conflict_flag = 1 for same-department reviewer
+
+-- 2. score range trigger: updating review 1 / criterion 1 to 150 (max is 100)
+   result: ERROR 1644 (45000) at line 1: Score is outside the allowed range for this criterion
+[PASS] trg_review_score_before_update rejects a score above max_score
+   unchanged value: score=97.00
+
+-- trg_review_score_before_insert rejects a criterion from another cycle
+   statement : INSERT INTO review_score (review_id, criterion_id, score) VALUES (1, 3, 80);
+   result    : ERROR 1644 (45000) at line 1: Criterion does not belong to the application cycle
+[PASS] trg_review_score_before_insert rejects a criterion from another cycle -> expected error containing 'does not belong to the application cycle'
+
+-- 3. award trigger: quota of cycle 8 is 2 and 2 awards already exist
+   result: ERROR 1644 (45000) at line 1: Quota exceeded for this scholarship cycle
+[PASS] trg_award_before_insert rejects an award beyond the quota
+-- trg_award_before_insert rejects an amount above the cycle award amount
+   statement : INSERT INTO award (application_id, cycle_id, rank_no, amount, status) VALUES (48, 10, 1, 9999.00, 'pending');
+   result    : ERROR 1644 (45000) at line 1: Award amount exceeds the cycle award amount
+[PASS] trg_award_before_insert rejects an amount above the cycle award amount -> expected error containing 'exceeds the cycle award amount'
+-- trg_award_before_insert rejects an application from another cycle
+   statement : INSERT INTO award (application_id, cycle_id, rank_no, amount, status) VALUES (42, 10, 1, 3000.00, 'pending');
+   result    : ERROR 1644 (45000) at line 1: Application does not belong to this cycle
+[PASS] trg_award_before_insert rejects an application from another cycle -> expected error containing 'does not belong to this cycle'
+
+-- 4. audit trigger: the failed inserts above created no award row; check recent audit rows
+   audit_rows=2
+   UPDATE award 21 old="disbursed" new="approved"
+   UPDATE award 21 old="approved" new="disbursed"
+[PASS] audit_log has trigger-written entries
+
+-- 5. disbursement trigger: direct insert above the remaining balance (award 21)
+   result: ERROR 1644 (45000) at line 1: Total disbursements exceed the award amount
+[PASS] trg_disbursement_before_insert rejects over-payment
+
+-- 6. disbursement on a pending award (cycle 8 awards are pending)
+   result: ERROR 1644 (45000) at line 1: Disbursement requires an approved award
+[PASS] trg_disbursement_before_insert requires an approved award
+
+-- 7. review trigger: inserting a review marks its assignment completed (rolled back afterwards)
+   result: inside_tx=completed | after_rollback=assigned
+[PASS] trg_review_after_insert completes the assignment (and ROLLBACK reverts it)
+
+-- 8. application status trigger: committee changes status -> status log row is written
+   result: log_rows=1
+[PASS] trg_application_after_update logs status changes
+
+-- 9. conflict_flag is derived: a direct UPDATE clearing it is overwritten by the trigger
+   result: flag_after_update=1
+[PASS] trg_assignment_before_update recomputes conflict_flag on UPDATE
+-- committee cannot directly clear conflict_flag
+   statement : UPDATE review_assignment SET conflict_flag = 0 WHERE assignment_id = 86;
+   result    : ERROR 1143 (42000) at line 1: UPDATE command denied to user 'com_wang'@'localhost' for column 'conflict_flag' in table 'review_assignment'
+[PASS] committee cannot directly clear conflict_flag -> expected error containing 'denied'
+
+========================================================================
+C. SECURITY ROLES, RESTRICTED VIEWS, SQL INJECTION
+========================================================================
+-- student s20243120001: own applications only
+   own rows=4, rows of other students visible=0
+[PASS] student view shows only the student's own applications
+   other student (s20243120018) sees 2 own rows
+[PASS] second student sees a different, own-only set
+   SELECT on base table student: ERROR 1142 (42000) at line 1: SELECT command denied to user 's20243120001'@'localhost' for table 'student'
+[PASS] student denied direct SELECT on student
+   SELECT on base table application: ERROR 1142 (42000) at line 1: SELECT command denied to user 's20243120001'@'localhost' for table 'application'
+[PASS] student denied direct SELECT on application
+   SELECT on base table review_score: ERROR 1142 (42000) at line 1: SELECT command denied to user 's20243120001'@'localhost' for table 'review_score'
+[PASS] student denied direct SELECT on review_score
+   SELECT on base table award: ERROR 1142 (42000) at line 1: SELECT command denied to user 's20243120001'@'localhost' for table 'award'
+[PASS] student denied direct SELECT on award
+
+-- reviewer rev_li: own assignments / own scores only, no contact data
+   assignment rows visible=9
+[PASS] reviewer view returns own assignments
+   SELECT student contact columns: ERROR 1142 (42000) at line 1: SELECT command denied to user 'rev_li'@'localhost' for table 'student'
+[PASS] reviewer denied access to student contact data
+   SELECT base assignment table: ERROR 1142 (42000) at line 1: SELECT command denied to user 'rev_li'@'localhost' for table 'review_assignment'
+[PASS] reviewer denied direct SELECT on review_assignment
+   SELECT cycle_criterion (allowed): 24
+[PASS] reviewer can read scoring criteria
+   own score rows visible=18
+[PASS] reviewer reads own scores through v_reviewer_scores
+   SELECT base table review: ERROR 1142 (42000) at line 1: SELECT command denied to user 'rev_li'@'localhost' for table 'review'
+[PASS] reviewer denied direct SELECT on review
+   SELECT base table review_score: ERROR 1142 (42000) at line 1: SELECT command denied to user 'rev_li'@'localhost' for table 'review_score'
+[PASS] reviewer denied direct SELECT on review_score
+
+-- reviewer writes: BEFORE INSERT triggers allow only own assignments
+   INSERT review for assignment 100 (reviewer 4): ERROR 1644 (45000) at line 1: Reviewers may only review their own assignments
+[PASS] reviewer cannot insert a review for another reviewer's assignment
+   INSERT score for review 2 (reviewer 2): ERROR 1644 (45000) at line 1: Reviewers may only score their own reviews
+[PASS] reviewer cannot insert a score for another reviewer's review
+
+-- committee com_wang: management views, no student table
+   v_application_summary rows=53
+[PASS] committee can read application summary
+   SELECT student: ERROR 1142 (42000) at line 1: SELECT command denied to user 'com_wang'@'localhost' for table 'student'
+[PASS] committee denied direct SELECT on student
+
+-- finance fin_zhao: awards/payments only
+   v_finance_awards rows=25
+[PASS] finance can read award view
+   disbursement rows=43
+[PASS] finance can read disbursements
+   SELECT student: ERROR 1142 (42000) at line 1: SELECT command denied to user 'fin_zhao'@'localhost' for table 'student'
+[PASS] finance denied direct SELECT on student
+
+-- SQL injection demonstration as student s20243120001 (no privilege on student table)
+   normal search 'MAGAR'   safe  : 1 row(s)  (20243120001	MAGAR KRISHNA	2)
+[PASS] sp_find_student_safe returns one non-PII directory row for 'MAGAR'
+   empty input ''          safe  : 0 row(s)
+[PASS] sp_find_student_safe returns 0 rows for empty input
+   payload search          safe  : 0 row(s)
+[PASS] sp_find_student_safe resists the injection payload (0 rows)
+   student CALL sp_find_student_unsafe: ERROR 1370 (42000) at line 1: execute command denied to user 's20243120001'@'localhost' for routine 'scholarship_db.sp_find_student_unsafe'
+[PASS] student denied EXECUTE on sp_find_student_unsafe
+
+-- the vulnerable procedure is demo-only: root (DBA) shows the leak
+   normal search 'MAGAR'   unsafe: 1 row(s) (as root)
+   payload search          unsafe: 80 row(s) (as root)  (first: 20233120001	ARJUN SHARMA	20233120001@ynu.edu.cn	13810000017)
+[PASS] sp_find_student_unsafe (run by root for the demo) leaks all 80 student contact rows
+
+SUMMARY: 49/49 checks passed

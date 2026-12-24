@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1 class="page-title">System overview.</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('cycles') }}">Cycles {{ icon('arrow', 15) }}</a>
+  </div>
+</header>
+
+<div class="stat-row">
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-blue">{{ icon('users', 17) }}</span><span>Students</span></div>
+    <p class="stat-value">{{ people.students }}</p>
+    <p class="stat-foot">{{ people.reviewers }} reviewers</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-amber">{{ icon('file', 17) }}</span><span>Applications</span></div>
+    <p class="stat-value">{{ counts.total }}</p>
+    <p class="stat-foot">{{ counts.under_review }} under review · {{ counts.submitted }} submitted</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-violet">{{ icon('sparkle', 17) }}</span><span>Awards</span></div>
+    <p class="stat-value">{{ people.awards_count }}</p>
+    <p class="stat-foot">{{ people.reviews }} reviews recorded</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-green">{{ icon('banknote', 17) }}</span><span>Awarded</span></div>
+    <p class="stat-value">{{ money(people.awarded_total) }}</p>
+    <p class="stat-foot">{{ paid_pct }}% paid · {{ money(finance.remaining) }} remaining</p>
+  </div>
+</div>
+
+<div class="cols-main">
+  <div class="stack">
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Application mix</h2>
+        <span class="muted small">{{ counts.total }} total</span>
+      </div>
+      <div class="segbar" aria-hidden="true">
+        <span class="seg seg-blue" style="width: {{ pct(counts.submitted, counts.total) }}%"></span>
+        <span class="seg seg-amber" style="width: {{ pct(counts.under_review, counts.total) }}%"></span>
+        <span class="seg seg-green" style="width: {{ pct(counts.awarded, counts.total) }}%"></span>
+        <span class="seg seg-rose" style="width: {{ pct(counts.rejected, counts.total) }}%"></span>
+      </div>
+      <div class="legend">
+        <div><span class="legend-dot seg-blue"></span><span>Submitted</span><strong>{{ counts.submitted }}</strong></div>
+        <div><span class="legend-dot seg-amber"></span><span>Under review</span><strong>{{ counts.under_review }}</strong></div>
+        <div><span class="legend-dot seg-green"></span><span>Awarded</span><strong>{{ counts.awarded }}</strong></div>
+        <div><span class="legend-dot seg-rose"></span><span>Rejected</span><strong>{{ counts.rejected }}</strong></div>
+      </div>
+    </section>
+
+    <section class="card card-flush reveal">
+      <div class="card-head">
+        <h2>Active cycles</h2>
+        <a class="link" href="{{ url_for('cycles') }}">All cycles {{ icon('arrow', 14) }}</a>
+      </div>
+      {% if cycles %}
+      <div class="cycle-list">
+        {% for c in cycles %}
+        {% set used = pct(c.awards_count, c.quota) %}
+        <a class="cycle-row" href="{{ url_for('cycle_detail', cycle_id=c.cycle_id) }}">
+          <span class="row-icon row-icon-lg">{{ c.scholarship_code }}</span>
+          <span class="cycle-main">
+            <span class="cell-title">{{ c.scholarship_name }}</span>
+            <span class="cell-sub">{{ c.term_name }} · {{ c.applications_count }} application{{ '' if c.applications_count == 1 else 's' }}</span>
+          </span>
+          <span class="cycle-progress">
+            <span class="cycle-progress-top"><strong>{{ c.awards_count }}/{{ c.quota }}</strong><span>awarded</span></span>
+            <span class="bar"><span style="width: {{ used }}%"></span></span>
+          </span>
+          <span class="cycle-status">{{ pill(c.status, 'cycle') }}</span>
+          <span class="cell-arrow">{{ icon('chevron-right', 16) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty"><p class="empty-title">No active cycles.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Awards by department</h2>
+        <span class="muted small">{{ money(people.awarded_total) }}</span>
+      </div>
+      <div class="hbar-list">
+        {% for row in dept_awards %}
+        <div class="hbar-row">
+          <div class="hbar-top"><span>{{ row.dept_name }}</span><strong>{{ money(row.total) }}</strong></div>
+          <div class="bar bar-lg"><span style="width: {{ row.share }}%"></span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card card-flush reveal">
+      <div class="card-head">
+        <h2>Recent applications</h2>
+        <a class="link" href="{{ url_for('applications') }}">View all {{ icon('arrow', 14) }}</a>
+      </div>
+      <div class="activity-list">
+        {% for app in recent_apps %}
+        <a class="activity-row" href="{{ url_for('application_detail', application_id=app.application_id) }}">
+          <span class="avatar avatar-sm">{{ avatar_initials(app.student_name) }}</span>
+          <span class="activity-main">
+            <span class="cell-title">{{ app.student_name|title }}</span>
+            <span class="cell-sub">{{ app.scholarship_name }} · {{ app.term_name }}</span>
+          </span>
+          <span class="activity-pill">{{ pill(app.status, 'application') }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

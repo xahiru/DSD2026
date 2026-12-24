@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Open cycle{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Open cycle</p>
+    <h1 class="page-title">Apply for funding.</h1>
+  </div>
+</header>
+
+{% if cycles %}
+  {% for cycle in cycles %}
+  <section class="hero hero-student hero-cycle-card reveal">
+    <div class="hero-copy">
+      <div class="hero-tags">
+        <span class="tag tag-light"><span class="live-dot"></span>{{ cycle.scholarship_code }} · Open</span>
+        <span class="tag tag-ghost">{{ icon('clock', 14) }} {{ deadline_text(cycle.deadline) }}</span>
+      </div>
+      <h2 class="hero-title">{{ cycle.scholarship_name }}</h2>
+      {% if cycle.details and cycle.details.description %}
+      <p class="hero-text">{{ cycle.details.description }}</p>
+      {% endif %}
+      <div class="hero-meta">
+        <span>{{ cycle.term_name }}</span><span class="dot-sep"></span>
+        <span>{{ cycle.category_name }}</span><span class="dot-sep"></span>
+        <span>Closes {{ datefmt(cycle.deadline) }}</span>
+        {% if cycle.details and cycle.details.sponsor %}<span class="dot-sep"></span><span>{{ cycle.details.sponsor }}</span>{% endif %}
+      </div>
+
+      <div class="rubric">
+        <p class="mini-label">Rubric</p>
+        <div class="rubric-chips">
+          {% for c in cycle.criteria %}
+          <span class="rubric-chip">{{ c.criterion_name }} <strong>{{ c.weight }}%</strong></span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        {% if cycle.applied %}
+          <span class="btn btn-disabled">{{ icon('check', 16) }} Application submitted</span>
+          <a class="btn btn-white" href="{{ url_for('applications') }}">View applications {{ icon('arrow', 15) }}</a>
+        {% elif cycle.eligible %}
+          <a class="btn btn-ink" href="{{ url_for('apply', cycle_id=cycle.cycle_id) }}">Start application {{ icon('arrow', 16) }}</a>
+        {% else %}
+          <span class="btn btn-disabled">Not eligible</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-side">
+      <div class="hero-panel">
+        <p class="mini-label">Award</p>
+        <p class="hero-amount">{{ money(cycle.award_amount) }}</p>
+        <div class="hero-facts">
+          <div><span>Quota</span><strong>{{ cycle.quota }}</strong></div>
+          <div><span>Min GPA</span><strong>{{ '%.2f'|format(cycle.min_gpa|float) }}</strong></div>
+          <div><span>Min credits</span><strong>{{ cycle.min_credits }}</strong></div>
+        </div>
+        <div class="check-list">
+          <div class="check-row{% if profile and profile.cgpa|float >= cycle.min_gpa|float %} is-ok{% endif %}">
+            {{ icon('check' if profile and profile.cgpa|float >= cycle.min_gpa|float else 'alert', 15) }}
+            <span>CGPA {{ '%.2f'|format(profile.cgpa|float) if profile else '—' }} / {{ '%.2f'|format(cycle.min_gpa|float) }}</span>
+          </div>
+          <div class="check-row{% if profile and profile.credits_earned|int >= cycle.min_credits|int %} is-ok{% endif %}">
+            {{ icon('check' if profile and profile.credits_earned|int >= cycle.min_credits|int else 'alert', 15) }}
+            <span>{{ profile.credits_earned if profile else '—' }} credits / {{ cycle.min_credits }} required</span>
+          </div>
+          {% if cycle.max_family_income %}
+          <div class="check-row is-ok">
+            {{ icon('info', 15) }}
+            <span>Family income limit {{ money(cycle.max_family_income) }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+{% else %}
+  <section class="card empty-card reveal">
+    <div class="empty">
+      <span class="empty-icon">{{ icon('layers', 22) }}</span>
+      <p class="empty-title">No open cycles right now.</p>
+      <p class="empty-text">Check back soon for new scholarships.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

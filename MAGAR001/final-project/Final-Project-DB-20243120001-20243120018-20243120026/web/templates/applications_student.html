@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Applications{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Applications</p>
+    <h1 class="page-title">Your applications.</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('cycles') }}">Open cycle {{ icon('arrow', 15) }}</a>
+  </div>
+</header>
+
+<div class="stat-row stat-row-tight">
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-blue">{{ icon('file', 17) }}</span><span>Applications</span></div>
+    <p class="stat-value">{{ applications|length }}</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-violet">{{ icon('sparkle', 17) }}</span><span>Awarded</span></div>
+    <p class="stat-value">{{ awarded_count }}</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-green">{{ icon('banknote', 17) }}</span><span>Total awarded</span></div>
+    <p class="stat-value">{{ money(awarded_total) }}</p>
+  </div>
+</div>
+
+{% if applications %}
+<section class="card card-flush reveal">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Scholarship</th><th>Submitted</th><th>Status</th><th class="num">Award</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td>
+            <a class="cell-main" href="{{ url_for('application_detail', application_id=app.application_id) }}">
+              <span class="row-icon">{{ app.scholarship_code }}</span>
+              <span class="cell-stack">
+                <span class="cell-title">{{ app.scholarship_name }}</span>
+                <span class="cell-sub">{{ app.term_name }} · Application #{{ app.application_id }}</span>
+              </span>
+            </a>
+          </td>
+          <td class="muted">{{ datefmt(app.submitted_at) }}</td>
+          <td>{{ pill(app.status, 'application') }}</td>
+          <td class="num">
+            {% if app.award_status and app.award_status != 'cancelled' %}
+            <span class="cell-stack cell-stack-end">
+              <span class="cell-title">{{ money(app.amount) }}</span>
+              <span class="cell-sub">{{ human_status(app.award_status) }}</span>
+            </span>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="cell-arrow"><a href="{{ url_for('application_detail', application_id=app.application_id) }}" aria-label="Open application">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card empty-card reveal">
+  <div class="empty">
+    <span class="empty-icon">{{ icon('file', 22) }}</span>
+    <p class="empty-title">No applications yet.</p>
+    <p class="empty-text">Apply to an open cycle to get started.</p>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('cycles') }}">Open cycle {{ icon('arrow', 14) }}</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

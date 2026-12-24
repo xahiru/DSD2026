@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Assignments{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Reviewer</p>
+    <h1 class="page-title">Assignments.</h1>
+  </div>
+</header>
+
+<nav class="chips" aria-label="Filter assignments">
+  <a class="chip{% if not status %} is-active{% endif %}" href="{{ url_for('assignments') }}">All <span>{{ total }}</span></a>
+  <a class="chip{% if status == 'completed' %} is-active{% endif %}" href="{{ url_for('assignments', status='completed') }}">Completed <span>{{ completed }}</span></a>
+  <a class="chip{% if status == 'pending' %} is-active{% endif %}" href="{{ url_for('assignments', status='pending') }}">Pending <span>{{ pending }}</span></a>
+</nav>
+
+{% if assignments %}
+<section class="card card-flush reveal">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Applicant</th><th>Scholarship</th><th>Due</th><th class="num">Score</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for item in assignments %}
+        <tr>
+          <td>
+            <a class="cell-main" href="{{ url_for('assignment_detail', assignment_id=item.assignment_id) }}">
+              <span class="avatar avatar-sm">{{ avatar_initials(item.student_name) }}</span>
+              <span class="cell-stack">
+                <span class="cell-title">{{ item.student_name|title }}</span>
+                <span class="cell-sub">{{ item.student_dept }} · #{{ item.assignment_id }}</span>
+              </span>
+            </a>
+          </td>
+          <td>
+            <span class="cell-stack">
+              <span class="cell-title">{{ item.scholarship_name }}</span>
+              <span class="cell-sub">{{ item.term_name }}</span>
+            </span>
+          </td>
+          <td class="muted">{{ datefmt(item.due_date) }}</td>
+          <td class="num">
+            {% if item.score is not none %}<span class="score">{{ '%.2f'|format(item.score|float) }}</span>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {{ pill(item.status, 'assignment') }}
+            {% if item.conflict_flag %}<span class="pill pill-rose">Conflict</span>{% endif %}
+          </td>
+          <td class="cell-arrow"><a href="{{ url_for('assignment_detail', assignment_id=item.assignment_id) }}" aria-label="Open assignment">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card empty-card reveal">
+  <div class="empty">
+    <span class="empty-icon">{{ icon('pen', 22) }}</span>
+    <p class="empty-title">{{ 'All caught up.' if status == 'pending' else 'No assignments here.' }}</p>
+    <p class="empty-text">{{ 'No pending reviews.' if status == 'pending' else 'Try another filter.' }}</p>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('assignments') }}">View all</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

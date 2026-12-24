@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Application #{{ application.application_id }}{% endblock %}
+
+{% block content %}
+{% set a = application %}
+<a class="back" href="{{ url_for('applications') }}">{{ icon('arrow-left', 15) }} Applications</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Application #{{ a.application_id }} · {{ a.term_name }}</p>
+    <h1 class="page-title">{{ a.scholarship_name }}</h1>
+    <div class="title-meta">
+      {{ pill(a.status, 'application') }}
+      <span>{{ a.student_name|title }}</span>
+      <span class="dot-sep"></span>
+      <span>{{ a.dept_name }}</span>
+      <span class="dot-sep"></span>
+      <span>Submitted {{ datefmt(a.submitted_at) }}</span>
+    </div>
+  </div>
+</header>
+
+<div class="cols-main">
+  <div class="stack">
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Statement</h2>
+      </div>
+      {% if a.statement %}
+      <blockquote class="statement">{{ a.statement }}</blockquote>
+      {% else %}
+      <p class="muted">No statement provided.</p>
+      {% endif %}
+      <div class="kv-grid">
+        <div><span>Student</span><strong>{{ a.student_name|title }}</strong></div>
+        <div><span>Student ID</span><strong>{{ a.student_id }}</strong></div>
+        <div><span>Department</span><strong>{{ a.dept_name }}</strong></div>
+        <div><span>Family income</span><strong>{{ money(a.family_income) }}</strong></div>
+        <div><span>Submitted</span><strong>{{ dtfmt(a.submitted_at) }}</strong></div>
+        <div><span>CGPA / credits</span><strong>{{ '%.2f'|format(a.cgpa|float) if a.cgpa is not none else '—' }} · {{ a.credits_earned if a.credits_earned is not none else '—' }}</strong></div>
+      </div>
+    </section>
+
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Documents</h2>
+        <span class="muted small">{{ documents|length }} file{{ '' if documents|length == 1 else 's' }}</span>
+      </div>
+      {% if documents %}
+      <div class="doc-list">
+        {% for doc in documents %}
+        <div class="doc-row">
+          <span class="doc-icon">{{ icon('receipt', 18) }}</span>
+          <span class="doc-main">
+            <span class="cell-title">{{ human_status(doc.doc_type) }}</span>
+            <span class="cell-sub mono">{{ doc.file_ref }}</span>
+          </span>
+          <span class="doc-meta">{{ datefmt(doc.uploaded_at) }}</span>
+          {{ pill(doc.verification_status, 'document') }}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty"><p class="empty-title">No documents attached.</p></div>
+      {% endif %}
+    </section>
+
+    {% if can_review %}
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Reviews</h2>
+        <span class="muted small">{{ reviews|length }} submitted</span>
+      </div>
+      {% if reviews %}
+      <div class="review-list">
+        {% for review in reviews %}
+        <article class="review-block">
+          <div class="review-head">
+            <div class="review-who">
+              <span class="avatar avatar-sm">{{ avatar_initials(review.reviewer_name) }}</span>
+              <div>
+                <p class="cell-title">{{ review.reviewer_name }}</p>
+                <p class="cell-sub">{{ review.reviewer_dept }} · {{ datefmt(review.submitted_at) }}</p>
+              </div>
+            </div>
+            <div class="review-tags">
+              {% if review.conflict_flag %}<span class="pill pill-rose">Conflict</span>{% endif %}
+              {{ pill(review.recommendation, 'recommendation') }}
+              <span class="review-total">{{ '%.2f'|format(review.total|float) if review.total is not none else '—' }}</span>
+            </div>
+          </div>
+          <div class="criteria-list">
+            {% for s in review.scores %}
+            <div class="criteria-row">
+              <span class="criteria-name">{{ s.criterion_name }} <em>{{ s.weight }}%</em></span>
+              <span class="criteria-score">{{ '%.2f'|format(s.score|float) }} <small>/ {{ '%.0f'|format(s.max_score|float) }}</small></span>
+              <span class="bar"><span style="width: {{ s.pct }}%"></span></span>
+            </div>
+            {% endfor %}
+          </div>
+          {% if review.overall_comment %}<p class="review-comment">{{ review.overall_comment }}</p>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty"><p class="empty-title">No reviews yet.</p></div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Timeline</h2>
+      </div>
+      <div class="timeline">
+        {% for entry in timeline %}
+        <div class="timeline-row">
+          <span class="timeline-dot"></span>
+          <div class="timeline-main">
+            <p class="cell-title">{{ human_status(entry.new_status) }}</p>
+            <p class="cell-sub">{{ entry.note or 'Status updated' }} · {{ entry.changed_by }}</p>
+          </div>
+          <span class="timeline-date">{{ dtfmt(entry.changed_at) }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card card-tint reveal">
+      <p class="mini-label">Cycle</p>
+      <h2 class="tint-title">{{ a.scholarship_name }}</h2>
+      <p class="tint-sub">{{ a.scholarship_code }} · {{ a.term_name }}</p>
+      <div class="tint-grid">
+        <div><span>Award</span><strong>{{ money(a.cycle_amount) }}</strong></div>
+        <div><span>Quota</span><strong>{{ a.quota }}</strong></div>
+        <div><span>Min GPA</span><strong>{{ '%.2f'|format(a.min_gpa|float) }}</strong></div>
+      </div>
+      <div class="kv-list kv-list-tight">
+        <div><span>Deadline</span><strong>{{ datefmt(a.deadline) }}</strong></div>
+        <div><span>Min credits</span><strong>{{ a.min_credits }}</strong></div>
+        <div><span>Income cap</span><strong>{{ money(a.max_family_income) if a.max_family_income else 'None' }}</strong></div>
+        {% if a.sponsor %}<div><span>Sponsor</span><strong>{{ a.sponsor }}</strong></div>{% endif %}
+      </div>
+    </section>
+
+    {% if award %}
+    <section class="card award-card reveal">
+      <div class="card-head">
+        <h2>Award</h2>
+        {{ pill(award.status, 'award') }}
+      </div>
+      <p class="award-amount">{{ money(award.amount) }}</p>
+      <div class="kv-list kv-list-tight">
+        <div><span>Rank</span><strong>#{{ award.rank_no }}</strong></div>
+        <div><span>Awarded</span><strong>{{ datefmt(award.awarded_at) }}</strong></div>
+        {% if can_review and award.approved_by %}<div><span>Approved by</span><strong>{{ award.approved_by }}</strong></div>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

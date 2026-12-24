@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Assignment #{{ assignment.assignment_id }}{% endblock %}
+
+{% block content %}
+<a class="back" href="{{ url_for('assignments') }}">{{ icon('arrow-left', 15) }} Assignments</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Assignment #{{ assignment.assignment_id }} · {{ assignment.term_name }}</p>
+    <h1 class="page-title">{{ assignment.student_name|title }}.</h1>
+    <div class="title-meta">
+      {{ pill(assignment.status, 'assignment') }}
+      <span>{{ assignment.scholarship_name }}</span>
+      <span class="dot-sep"></span>
+      <span>Due {{ datefmt(assignment.due_date) }}</span>
+      {% if assignment.conflict_flag %}<span class="dot-sep"></span><span class="pill pill-rose">Conflict flagged</span>{% endif %}
+    </div>
+  </div>
+</header>
+
+<div class="cols-main cols-review">
+  <div class="stack">
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Application</h2>
+        <span class="muted small">Cycle {{ assignment.cycle_id }}</span>
+      </div>
+      {% if assignment.statement %}
+      <blockquote class="statement">{{ assignment.statement }}</blockquote>
+      {% else %}
+      <p class="muted">No statement provided.</p>
+      {% endif %}
+      <div class="kv-grid">
+        <div><span>Applicant</span><strong>{{ assignment.student_name|title }}</strong></div>
+        <div><span>Student ID</span><strong>{{ assignment.student_id }}</strong></div>
+        <div><span>Department</span><strong>{{ assignment.student_dept }}</strong></div>
+        <div><span>Family income</span><strong>{{ money(assignment.family_income) }}</strong></div>
+        <div><span>Submitted</span><strong>{{ datefmt(assignment.submitted_at) }}</strong></div>
+        <div><span>Application status</span><strong>{{ human_status(assignment.application_status) }}</strong></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    {% if assignment.review_id %}
+    <section class="card reveal">
+      <div class="card-head">
+        <div>
+          <h2>Your review</h2>
+          <p class="card-sub">Submitted {{ dtfmt(assignment.review_submitted_at) }}</p>
+        </div>
+        {{ pill(assignment.recommendation, 'recommendation') }}
+      </div>
+      <div class="review-total-row">
+        <div>
+          <p class="mini-label">Weighted score</p>
+          <p class="review-score-big">{{ '%.2f'|format(total|float) if total is not none else '—' }}<span>/ 100</span></p>
+        </div>
+      </div>
+      <div class="criteria-list">
+        {% for c in criteria %}
+        {% set raw = scores_by_criterion.get(c.criterion_id) %}
+        <div class="criteria-row">
+          <span class="criteria-name">{{ c.criterion_name }} <em>{{ c.weight }}%</em></span>
+          <span class="criteria-score">{{ '%.2f'|format(raw|float) if raw is not none else '—' }} <small>/ {{ c.max_score }}</small></span>
+          <span class="bar"><span style="width: {{ score_pct.get(c.criterion_id, 0) }}%"></span></span>
+        </div>
+        {% endfor %}
+      </div>
+      {% if assignment.overall_comment %}
+      <p class="review-comment">{{ assignment.overall_comment }}</p>
+      {% endif %}
+    </section>
+    {% elif assignment.conflict_flag %}
+    <section class="card card-warn reveal">
+      <span class="warn-icon">{{ icon('alert', 20) }}</span>
+      <h2 class="warn-title">Conflict of interest.</h2>
+      <p class="warn-text">This assignment is flagged and excluded from scoring.</p>
+    </section>
+    {% else %}
+    <form class="card form-card reveal" method="post" action="{{ url_for('assignment_detail', assignment_id=assignment.assignment_id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="card-head">
+        <h2>Submit review</h2>
+      </div>
+
+      {% if errors %}
+      <div class="form-errors" role="alert">
+        {{ icon('alert', 17) }}
+        <div>{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label>Recommendation</label>
+        <div class="choice-row">
+          {% for value, label in [('award', 'Award'), ('waitlist', 'Waitlist'), ('reject', 'Reject')] %}
+          <label class="choice">
+            <input type="radio" name="recommendation" value="{{ value }}" {% if form.get('recommendation') == value %}checked{% endif %} required>
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Scores</label>
+        <div class="score-grid">
+          {% for c in criteria %}
+          <div class="score-field">
+            <label for="score_{{ c.criterion_id }}">{{ c.criterion_name }} <span>{{ c.weight }}% · max {{ c.max_score }}</span></label>
+            <input id="score_{{ c.criterion_id }}" name="score_{{ c.criterion_id }}" type="number" min="0" max="{{ c.max_score }}" step="0.01"
+                   value="{{ form.get('score_' ~ c.criterion_id, '') }}" placeholder="0 – {{ c.max_score }}" required>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="overall_comment">Comment <span class="label-opt">optional</span></label>
+        <textarea id="overall_comment" name="overall_comment" rows="3" maxlength="500" placeholder="Short note for the committee">{{ form.get('overall_comment', '') }}</textarea>
+      </div>
+
+      <div class="form-foot">
+        <a class="btn btn-ghost" href="{{ url_for('assignments') }}">Cancel</a>
+        <button type="submit" class="btn btn-primary">Submit review {{ icon('arrow', 16) }}</button>
+      </div>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

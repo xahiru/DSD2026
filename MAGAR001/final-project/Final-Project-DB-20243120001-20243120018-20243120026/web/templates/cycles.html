@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Cycles{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Cycles</p>
+    <h1 class="page-title">Funding cycles.</h1>
+  </div>
+</header>
+
+<nav class="chips" aria-label="Filter cycles">
+  <a class="chip{% if view == 'all' %} is-active{% endif %}" href="{{ url_for('cycles', view='all') }}">All <span>{{ total_count }}</span></a>
+  <a class="chip{% if view == 'active' %} is-active{% endif %}" href="{{ url_for('cycles', view='active') }}">Active <span>{{ active_count }}</span></a>
+  <a class="chip{% if view == 'past' %} is-active{% endif %}" href="{{ url_for('cycles', view='past') }}">Past <span>{{ past_count }}</span></a>
+</nav>
+
+{% if cycles %}
+<section class="card card-flush reveal">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Cycle</th><th>Term</th><th>Status</th><th class="num">Applications</th><th>Awards</th><th class="num">Award</th><th>Deadline</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for c in cycles %}
+        {% set used = pct(c.awards_count, c.quota) %}
+        <tr>
+          <td>
+            <a class="cell-main" href="{{ url_for('cycle_detail', cycle_id=c.cycle_id) }}">
+              <span class="row-icon">{{ c.scholarship_code }}</span>
+              <span class="cell-stack">
+                <span class="cell-title">{{ c.scholarship_name }}</span>
+                <span class="cell-sub">Cycle {{ c.cycle_id }} · {{ c.category_name }}</span>
+              </span>
+            </a>
+          </td>
+          <td class="muted">{{ c.term_name }}</td>
+          <td>{{ pill(c.status, 'cycle') }}</td>
+          <td class="num">{{ c.applications_count }}</td>
+          <td>
+            <div class="cell-progress">
+              <span class="cell-progress-top"><strong>{{ c.awards_count }}/{{ c.quota }}</strong></span>
+              <span class="bar"><span style="width: {{ used }}%"></span></span>
+            </div>
+          </td>
+          <td class="num"><span class="cell-title">{{ money(c.award_amount) }}</span></td>
+          <td class="muted">{{ datefmt(c.deadline) }}</td>
+          <td class="cell-arrow"><a href="{{ url_for('cycle_detail', cycle_id=c.cycle_id) }}" aria-label="Open cycle">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card empty-card reveal">
+  <div class="empty">
+    <span class="empty-icon">{{ icon('layers', 22) }}</span>
+    <p class="empty-title">No cycles here.</p>
+    <p class="empty-text">Try another filter.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

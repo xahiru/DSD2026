@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Award #{{ award.award_id }}{% endblock %}
+
+{% block content %}
+<a class="back" href="{{ url_for('awards') }}">{{ icon('arrow-left', 15) }} Awards</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Award #{{ award.award_id }} · Cycle {{ award.cycle_id }}</p>
+    <h1 class="page-title">{{ award.student_name|title }}.</h1>
+    <div class="title-meta">
+      {{ pill(award.status, 'award') }}
+      <span>{{ award.scholarship_name }}</span>
+      <span class="dot-sep"></span>
+      <span>{{ award.term_name }}</span>
+      <span class="dot-sep"></span>
+      <span>{{ award.student_id }}</span>
+    </div>
+  </div>
+</header>
+
+<div class="cols-main cols-award">
+  <div class="stack">
+    <section class="award-hero reveal">
+      <div class="award-hero-top">
+        <div>
+          <p class="mini-label">Award amount</p>
+          <p class="hero-amount">{{ money(award.amount) }}</p>
+        </div>
+        {{ pill(award.status, 'award') }}
+      </div>
+      <div class="award-progress">
+        <div class="award-progress-top"><span>Paid</span><strong>{{ paid_pct }}%</strong></div>
+        <div class="bar bar-lg bar-on-light"><span style="width: {{ paid_pct }}%"></span></div>
+      </div>
+      <div class="award-facts">
+        <div><span>Paid</span><strong>{{ money(award.paid_total) }}</strong></div>
+        <div><span>Committed</span><strong>{{ money(award.committed_total) }}</strong></div>
+        <div><span>Remaining</span><strong>{{ money(award.remaining_amount) }}</strong></div>
+      </div>
+    </section>
+
+    <section class="card card-flush reveal">
+      <div class="card-head">
+        <h2>Payments</h2>
+        <span class="muted small">{{ disbursements|length }} installment{{ '' if disbursements|length == 1 else 's' }}</span>
+      </div>
+      {% if disbursements %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>#</th><th class="num">Amount</th><th>Method</th><th>Reference</th><th>Paid</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for d in disbursements %}
+            <tr>
+              <td class="muted">{{ d.installment_no }}</td>
+              <td class="num"><span class="cell-title">{{ money(d.amount) }}</span></td>
+              <td>{{ human_status(d.method) }}</td>
+              <td><span class="mono small">{{ d.reference_no }}</span></td>
+              <td class="muted">{{ datefmt(d.paid_date or d.scheduled_date) }}</td>
+              <td>{{ pill(d.status, 'payment') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty"><p class="empty-title">No payments recorded.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Details</h2>
+      </div>
+      <div class="kv-list">
+        <div><span>Student</span><strong>{{ award.student_name|title }}</strong></div>
+        <div><span>Scholarship</span><strong>{{ award.scholarship_name }}</strong></div>
+        <div><span>Term</span><strong>{{ award.term_name }}</strong></div>
+        <div><span>Cycle</span><strong>{{ award.cycle_id }}</strong></div>
+        <div><span>Rank</span><strong>#{{ award.rank_no }}</strong></div>
+        <div><span>Awarded</span><strong>{{ datefmt(award.awarded_at) }}</strong></div>
+        <div><span>Approved by</span><strong>{{ award.approved_by or '—' }}</strong></div>
+      </div>
+    </section>
+
+    {% if can_pay %}
+    <form class="card form-card reveal" method="post" action="{{ url_for('award_detail', award_id=award.award_id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="card-head">
+        <h2>Record payment</h2>
+        <span class="muted small">{{ money(award.remaining_amount) }} due</span>
+      </div>
+
+      {% if errors %}
+      <div class="form-errors" role="alert">
+        {{ icon('alert', 17) }}
+        <div>{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label for="amount">Amount</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input id="amount" name="amount" type="number" min="0.01" step="0.01" max="{{ award.remaining_amount }}" value="{{ form.amount }}" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="method">Method</label>
+        <select id="method" name="method" required>
+          <option value="bank_transfer" {% if form.method == 'bank_transfer' %}selected{% endif %}>Bank transfer</option>
+          <option value="cheque" {% if form.method == 'cheque' %}selected{% endif %}>Cheque</option>
+          <option value="cash" {% if form.method == 'cash' %}selected{% endif %}>Cash</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="reference_no">Reference</label>
+        <input id="reference_no" name="reference_no" type="text" maxlength="40" value="{{ form.reference_no }}" required>
+      </div>
+
+      <div class="form-foot">
+        <span class="muted small">Paid in full closes the award.</span>
+        <button type="submit" class="btn btn-primary">Record payment {{ icon('arrow', 16) }}</button>
+      </div>
+    </form>
+    {% else %}
+    <section class="card card-quiet reveal">
+      <h2 class="quiet-title">
+        {% if award.status == 'disbursed' %}Fully paid.
+        {% elif award.status == 'pending' %}Awaiting approval.
+        {% elif award.status == 'cancelled' %}Award cancelled.
+        {% else %}No payment due.{% endif %}
+      </h2>
+      <p class="muted small">
+        {% if award.status == 'disbursed' %}This award is closed.
+        {% elif award.status == 'pending' %}Payments open once the award is approved.
+        {% else %}Nothing to pay right now.{% endif %}
+      </p>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
