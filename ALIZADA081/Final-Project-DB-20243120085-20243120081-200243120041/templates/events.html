@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "partials.html" import pagination %}
+{% block title %}Events · EventDesk{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>Events</h1>
+      <p>Browse the schedule and book available tickets.</p>
+    </div>
+    <a class="button" href="{{ url_for('new_event') }}">+ New event</a>
+  </header>
+  <section class="panel">
+    <form class="filters" method="get">
+      <label>
+        Search
+        <input type="search"
+               name="q"
+               value="{{ search }}"
+               placeholder="Event or venue">
+      </label>
+      <label>
+        Schedule
+        <select name="scope">
+          <option value="upcoming">Upcoming</option>
+          <option value="all" {{ 'selected' if show_all }}>All events</option>
+        </select>
+      </label>
+      <button>Apply filters</button>
+    </form>
+    {% if items %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Starts</th>
+              <th>Ticket type</th>
+              <th>Price</th>
+              <th>Available</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td>
+                  <strong>{{ item.event_name }}</strong>
+                  <small>{{ item.venue_name }}</small>
+                </td>
+                <td>{{ item.starts_at.strftime("%b %d, %Y · %H:%M") }}</td>
+                <td>{{ item.type_name }}</td>
+                <td>{{ '%.2f'|format(item.unit_price) }}</td>
+                <td>{{ item.available }}</td>
+                <td>
+                  {% if not item.can_book %}
+                    <span class="muted">Started</span>
+                  {% elif item.available == 0 %}
+                    <span class="muted">Sold out</span>
+                  {% else %}
+                    <a class="button secondary"
+                       href="{{ url_for('book', ticket_type=item.ticket_type_id) }}">Book</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No events match these filters.</p>
+    {% endif %}
+    {{ pagination('events', page, more, {'q': search, 'scope': 'all' if show_all else 'upcoming'}) }}
+  </section>
+{% endblock %}

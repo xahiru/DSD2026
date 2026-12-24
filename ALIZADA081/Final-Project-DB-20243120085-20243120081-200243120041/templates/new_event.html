@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}New event · EventDesk{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('events') }}">← Events</a>
+  <header class="page-head">
+    <div>
+      <h1>New event</h1>
+      <p>Schedule an event and set up its first ticket type.</p>
+    </div>
+  </header>
+  <section class="panel form-panel">
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <label>
+        Event name
+        <input name="title"
+               value="{{ request.form.get('title', '') }}"
+               maxlength="120"
+               required>
+      </label>
+      <div class="form-row">
+        <label>
+          Venue
+          <select name="venue" required>
+            <option value="">Select venue</option>
+            {% for item in venues %}
+              <option value="{{ item.venue_id }}"
+                      {{ 'selected' if request.form.get("venue") == item.venue_id|string }}>{{ item.venue_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Organizer
+          <select name="organizer" required>
+            <option value="">Select organizer</option>
+            {% for item in organizers %}
+              <option value="{{ item.organizer_id }}"
+                      {{ 'selected' if request.form.get("organizer") == item.organizer_id|string }}>{{ item.organizer_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>
+          Starts at
+          <input name="start"
+                 type="datetime-local"
+                 value="{{ request.form.get('start', '') }}"
+                 required>
+        </label>
+        <label>
+          Ends at
+          <input name="end"
+                 type="datetime-local"
+                 value="{{ request.form.get('end', '') }}"
+                 required>
+        </label>
+      </div>
+      <small>Enter dates and times in the MySQL server’s local time.</small>
+      <hr>
+      <h2>First ticket type</h2>
+      <label>
+        Ticket type name
+        <input name="kind"
+               value="{{ request.form.get('kind', 'General') }}"
+               maxlength="60"
+               required>
+      </label>
+      <div class="form-row">
+        <label>
+          Unit price
+          <input name="price"
+                 type="number"
+                 min="0"
+                 max="99999999.99"
+                 step="0.01"
+                 value="{{ request.form.get('price', '30.00') }}"
+                 required>
+        </label>
+        <label>
+          Capacity
+          <input name="capacity"
+                 type="number"
+                 min="1"
+                 max="100000"
+                 value="{{ request.form.get('capacity', '30') }}"
+                 required>
+        </label>
+      </div>
+      <button>Create event</button>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% macro booking_table(items, actions=false) %}
+  {% if items %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking</th>
+            <th>Attendee</th>
+            <th>Event</th>
+            <th>Tickets</th>
+            <th>Value</th>
+            <th>Status</th>
+            {% if actions %}
+              <th>Action</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>
+                <a href="{{ url_for('booking_pass', booking_id=item.booking_id) }}">#{{ item.booking_id }}</a>
+                <small>{{ item.booked_at.strftime("%b %d, %Y") }}</small>
+              </td>
+              <td>{{ item.full_name }}</td>
+              <td>
+                <strong>{{ item.event_name }}</strong>
+                <small>{{ item.type_name }}</small>
+              </td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ '%.2f'|format(item.booking_value) }}</td>
+              <td>
+                <span class="pill {{ item.status|lower }}">{{ item.status|capitalize }}</span>
+              </td>
+              {% if actions %}
+                <td>
+                  {% if item.status == "CONFIRMED" %}
+                    <form method="post"
+                          action="{{ url_for('cancel', booking_id=item.booking_id) }}"
+                          onsubmit="return confirm('Cancel this booking and return its tickets?')">
+                      <input type="hidden" name="csrf" value="{{ csrf() }}">
+                      <button class="secondary danger">Cancel</button>
+                    </form>
+                  {% else %}
+                    <span aria-label="No action">—</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No bookings to display.</p>
+  {% endif %}
+{% endmacro %}
+{% macro pagination(endpoint, page, more, filters) %}
+  {% if page > 1 or more %}
+    <nav class="pagination" aria-label="Pagination">
+      {% if page > 1 %}
+        <a class="button secondary"
+           href="{{ url_for(endpoint, page=page-1, **filters) }}">Previous</a>
+      {% endif %}
+      <span>Page {{ page }}</span>
+      {% if more %}
+        <a class="button secondary"
+           href="{{ url_for(endpoint, page=page+1, **filters) }}">Next</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endmacro %}

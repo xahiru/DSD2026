@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign in · EventDesk{% endblock %}
+{% block content %}
+  <section class="panel login">
+    <span class="mark">E</span>
+    <h1>EventDesk</h1>
+    <p>Sign in to manage events and ticket bookings.</p>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <label>
+        Dashboard password
+        <input name="password"
+               type="password"
+               autocomplete="current-password"
+               required
+               autofocus>
+      </label>
+      <button>Sign in</button>
+    </form>
+    <p><a href="{{ url_for('customer.shop') }}">Browse as a customer</a></p>
+  </section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My tickets · EventDesk{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>My tickets</h1>
+      <p>Open a booking to view and print its pass.</p>
+    </div>
+    <a class="button" href="{{ url_for('customer.shop') }}">Browse events</a>
+  </header>
+  <section class="event-grid">
+    {% for item in items %}
+      <article class="panel event-card">
+        <span class="pill {{ item.status|lower }}">{{ item.status|capitalize }}</span>
+        <h2>{{ item.event_name }}</h2>
+        <p>{{ item.starts_at.strftime("%b %d, %Y · %H:%M") }} · {{ item.venue_name }}</p>
+        <div class="event-card-footer">
+          <div>
+            <strong>{{ item.quantity }} × {{ item.type_name }}</strong>
+            <small>{{ item.payment_status|capitalize if item.payment_status else 'Booked by staff' }}</small>
+          </div>
+          <a class="button secondary"
+             href="{{ url_for('customer.order_pass', booking_id=item.booking_id) }}">Booking #{{ item.booking_id }}</a>
+        </div>
+      </article>
+    {% else %}
+      <p class="empty">Your bookings will appear here after checkout.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

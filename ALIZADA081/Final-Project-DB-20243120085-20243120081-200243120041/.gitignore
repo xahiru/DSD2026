@@ -1,0 +1,28 @@
+# Local credentials and database exports
+.env
+.env.*
+!.env.example
+*_backup*.sql
+eventdesk-*.sql
+*.dump
+*.sql.gz
+sql/CREATE USER*.sql
+*.local.sql
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.zip

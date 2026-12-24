@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Database unavailable · EventDesk{% endblock %}
+{% block content %}
+  <section class="panel">
+    <h1>Database unavailable</h1>
+    <p>Check that MySQL is running and that the dashboard user and views are set up. The Flask terminal shows the MySQL error code.</p>
+    <a href="{{ url_for('customer.shop') if request.blueprint == 'customer' else url_for('dashboard') }}">Try again</a>
+  </section>
+{% endblock %}

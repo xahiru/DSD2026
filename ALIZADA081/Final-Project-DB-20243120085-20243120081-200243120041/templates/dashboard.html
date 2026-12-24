@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "partials.html" import booking_table with context %}
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>Overview</h1>
+      <p>Track events, inventory and booking activity.</p>
+    </div>
+    <a class="button" href="{{ url_for('new_event') }}">+ New event</a>
+  </header>
+  <section class="metrics" aria-label="Key metrics">
+    <div class="metric">
+      <span>Upcoming events</span>
+      <strong>{{ catalog.upcoming }}</strong>
+      <small>On the schedule</small>
+    </div>
+    <div class="metric">
+      <span>Available tickets</span>
+      <strong>{{ catalog.stock }}</strong>
+      <small>Across upcoming events</small>
+    </div>
+    <div class="metric">
+      <span>Confirmed tickets</span>
+      <strong>{{ totals.tickets }}</strong>
+      <small>Across all events</small>
+    </div>
+    <div class="metric">
+      <span>Confirmed booking value</span>
+      <strong>{{ '%.2f'|format(totals.value) }}</strong>
+      <small>Based on booked prices</small>
+    </div>
+  </section>
+  <section class="panel activity">
+    <div class="section-head">
+      <div>
+        <h2>Booking activity</h2>
+        <small>Reservations created per day</small>
+      </div>
+      <nav class="period" aria-label="Activity time range">
+        <a class="button secondary"
+           {% if days == 7 %}aria-current="page"{% endif %}
+           href="{{ url_for('dashboard', days=7) }}">7 days</a>
+        <a class="button secondary"
+           {% if days == 30 %}aria-current="page"{% endif %}
+           href="{{ url_for('dashboard', days=30) }}">30 days</a>
+      </nav>
+    </div>
+    <div class="bars" aria-label="Daily booking counts">
+      {% for day, total in series %}
+        <div class="bar-slot"
+             title="{{ day.strftime('%b %d') }} · {{ total }} bookings"
+             style="--share: {{ total * 100 / scale }}%">
+          <span class="sr-only">{{ day.strftime("%b %d") }} · {{ total }} bookings</span>
+          <span class="bar" aria-hidden="true"></span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="chart-labels">
+      <span>{{ series[0][0].strftime("%b %d") }}</span>
+      <span>{{ series[-1][0].strftime("%b %d") }}</span>
+    </div>
+  </section>
+  <div class="split">
+    <section class="panel">
+      <h2>Booking status</h2>
+      {% set total = totals.confirmed + totals.cancelled %}
+      {% set ratio = (totals.confirmed * 100 / total) if total else 0 %}
+      <div class="status-chart"
+           style="--ratio: {{ ratio }}%"
+           role="img"
+           aria-label="{{ totals.confirmed }} confirmed and {{ totals.cancelled }} cancelled">
+        <div>
+          <strong>{{ total }}</strong>
+          <small>Total bookings</small>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i></i> Confirmed <b>{{ totals.confirmed }}</b></span>
+        <span><i></i> Cancelled <b>{{ totals.cancelled }}</b></span>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-head">
+        <h2>Upcoming schedule</h2>
+        <a href="{{ url_for('events') }}">Browse events</a>
+      </div>
+      {% for item in schedule %}
+        <div class="schedule">
+          <div class="date">
+            <small>{{ item.starts_at.strftime("%b") }}</small><b>{{ item.starts_at.day }}</b>
+          </div>
+          <div>
+            <strong>{{ item.event_name }}</strong>
+            <small>{{ item.venue_name }} · {{ item.starts_at.strftime("%H:%M") }}</small>
+          </div>
+          <span>{{ item.available }} left</span>
+        </div>
+      {% else %}
+        <p class="empty">No upcoming events.</p>
+      {% endfor %}
+    </section>
+  </div>
+  <section class="panel">
+    <div class="section-head">
+      <h2>Recent bookings</h2>
+      <a href="{{ url_for('bookings') }}">View bookings</a>
+    </div>
+    {{ booking_table(recent) }}
+  </section>
+{% endblock %}

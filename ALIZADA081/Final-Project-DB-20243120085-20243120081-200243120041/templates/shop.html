@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "partials.html" import pagination %}
+{% block title %}Browse events · EventDesk{% endblock %}
+{% block content %}
+  <header class="store-hero">
+    <h1>Find your next event</h1>
+    <form method="get" class="filters">
+      <label>
+        Search events
+        <input type="search"
+               name="q"
+               value="{{ search }}"
+               placeholder="Event name or venue">
+      </label>
+      <button>Search</button>
+    </form>
+  </header>
+  <section class="event-grid" aria-label="Upcoming tickets">
+    {% for item in items %}
+      <article class="panel event-card">
+        <time>{{ item.starts_at.strftime("%a, %b %d · %H:%M") }}</time>
+        <h2>{{ item.event_name }}</h2>
+        <p>{{ item.venue_name }}</p>
+        <div class="event-card-footer">
+          <div>
+            <strong>{{ '%.2f'|format(item.unit_price) }}</strong>
+            <small>{{ item.type_name }} · {{ item.available }} left</small>
+          </div>
+          {% if item.available %}
+            <a class="button"
+               href="{{ url_for('customer.checkout', ticket_type=item.ticket_type_id) }}">Book tickets</a>
+          {% else %}
+            <span class="pill cancelled">Sold out</span>
+          {% endif %}
+        </div>
+      </article>
+    {% else %}
+      <p class="empty">No upcoming events match your search.</p>
+    {% endfor %}
+  </section>
+  {{ pagination('customer.shop', page, more, {'q': search}) }}
+{% endblock %}

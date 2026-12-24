@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}EventDesk{% endblock %}</title>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    {% set storefront = request.blueprint == "customer" %}
+    {% if session.signed_in and not storefront %}
+      <aside class="sidebar">
+        <a class="brand" href="{{ url_for('dashboard') }}">
+          <span class="mark">E</span>EventDesk</a>
+        <nav aria-label="Workspace">
+          <a class="{{ 'active' if request.endpoint == 'dashboard' }}"
+             href="{{ url_for('dashboard') }}">Overview</a>
+          <a class="{{ 'active' if request.endpoint in ['events', 'new_event', 'book'] }}"
+             href="{{ url_for('events') }}">Events</a>
+          <a class="{{ 'active' if request.endpoint in ['bookings', 'booking_pass'] }}"
+             href="{{ url_for('bookings') }}">Bookings</a>
+          <a href="{{ url_for('customer.shop') }}">Customer shop</a>
+          <a class="{{ 'active' if request.endpoint == 'verify_pass' }}"
+             href="{{ url_for('verify_pass') }}">Verify pass</a>
+        </nav>
+        <form class="logout" method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}">
+          <button class="secondary">Sign out</button>
+        </form>
+      </aside>
+    {% endif %}
+    {% if storefront %}
+      <header class="store-nav">
+        <a class="brand" href="{{ url_for('customer.shop') }}">
+          <span class="mark">E</span>EventDesk</a>
+        <nav aria-label="Customer">
+          <a href="{{ url_for('customer.shop') }}">Browse events</a>
+          {% if session.attendee_id %}
+            <a href="{{ url_for('customer.orders') }}">My tickets</a>
+            <form method="post" action="{{ url_for('customer.signout') }}">
+              <input type="hidden" name="csrf" value="{{ csrf() }}">
+              <button class="secondary">Sign out</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('customer.signin') }}">Customer sign-in</a>
+            <a href="{{ url_for('login') }}">Staff sign-in</a>
+          {% endif %}
+        </nav>
+      </header>
+    {% endif %}
+    <main id="main"
+          tabindex="-1"
+          class="{{ 'store' if storefront else ('workspace' if session.signed_in else 'auth') }}">
+      <div class="appearance">
+        <button type="button" class="secondary" id="theme-toggle" hidden>Dark mode</button>
+      </div>
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="notice {{ category }}" role="status">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

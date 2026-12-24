@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Book tickets · EventDesk{% endblock %}
+{% block content %}
+  {% set max_tickets = [max_tickets_per_booking, ticket.available]|min %}
+  <a class="back" href="{{ url_for('events') }}">← Events</a>
+  <header class="page-head">
+    <div>
+      <h1>Book tickets</h1>
+      <p>{{ ticket.event_name }} · {{ ticket.type_name }}</p>
+    </div>
+  </header>
+  <section class="panel form-panel">
+    <h2>Reservation details</h2>
+    <p>
+      {{ ticket.venue_name }} ·
+      <time datetime="{{ ticket.starts_at.isoformat() }}">{{ ticket.starts_at.strftime("%b %d, %Y · %H:%M") }}</time>
+    </p>
+    <p>{{ '%.2f'|format(ticket.unit_price) }} per ticket · {{ ticket.available }} available</p>
+    {% if ticket.can_book and ticket.available and attendees %}
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf" value="{{ csrf() }}">
+        <label>
+          Attendee
+          <select name="attendee" required>
+            <option value="">Select an attendee</option>
+            {% for person in attendees %}
+              <option value="{{ person.attendee_id }}">{{ person.full_name }} (#{{ person.attendee_id }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Quantity
+          <input type="number"
+                 name="quantity"
+                 min="1"
+                 max="{{ max_tickets }}"
+                 value="1"
+                 required>
+        </label>
+        <button type="submit">Confirm booking</button>
+      </form>
+    {% elif not ticket.can_book %}
+      <p>Booking closed because the event has started.</p>
+    {% elif not ticket.available %}
+      <p>This ticket type is sold out.</p>
+    {% else %}
+      <p>No attendees are registered yet. Add an attendee record before booking.</p>
+    {% endif %}
+  </section>
+{% endblock %}

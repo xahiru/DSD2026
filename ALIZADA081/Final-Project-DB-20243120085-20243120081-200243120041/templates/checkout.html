@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Checkout · EventDesk{% endblock %}
+{% block content %}
+  {% set max_tickets = [max_tickets_per_booking, item.available]|min %}
+  {% set chosen = "AT_VENUE" if request.form.get("method") == "AT_VENUE" else "DEMO_CARD" %}
+  <a class="back" href="{{ url_for('customer.shop') }}">← Browse events</a>
+  <header class="page-head">
+    <div>
+      <h1>Checkout</h1>
+      <p>
+        {{ item.event_name }} ·
+        <time datetime="{{ item.starts_at.isoformat() }}">{{ item.starts_at.strftime("%b %d, %Y · %H:%M") }}</time>
+      </p>
+    </div>
+  </header>
+  <section class="panel form-panel">
+    <h2>{{ item.type_name }}</h2>
+    <p>{{ item.venue_name }} · {{ '%.2f'|format(item.unit_price) }} per ticket</p>
+    {% if item.can_book and item.available %}
+      <form method="post" class="stack checkout-form">
+        <input type="hidden" name="csrf" value="{{ csrf() }}">
+        <input type="hidden" name="key" value="{{ key }}">
+        <label>
+          Tickets
+          <input type="number"
+                 name="quantity"
+                 min="1"
+                 max="{{ max_tickets }}"
+                 value="{{ request.form.get('quantity', 1) }}"
+                 required>
+        </label>
+        <fieldset>
+          <legend>Payment method</legend>
+          {% for value, title, hint in [
+            ('DEMO_CARD', 'Simulated card payment', 'For the class demo. No card details or money are required.'),
+            ('AT_VENUE', 'Pay at the venue', 'Reserve now and pay event staff in person.'),
+          ] %}
+            <label class="choice">
+              <input type="radio"
+                     name="method"
+                     value="{{ value }}"{% if chosen == value %} checked{% endif %}>
+              <span>
+                <strong>{{ title }}</strong>
+                <small>{{ hint }}</small></span>
+            </label>
+          {% endfor %}
+        </fieldset>
+        <button type="submit">Confirm order</button>
+      </form>
+    {% else %}
+      <p>Tickets are currently unavailable for this event.</p>
+    {% endif %}
+  </section>
+{% endblock %}
