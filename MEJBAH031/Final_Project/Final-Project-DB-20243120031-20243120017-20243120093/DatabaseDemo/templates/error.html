@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block eyebrow %}Aurelia Hotel{% endblock %}
+{% block page_title %}Something went off course{% endblock %}
+
+{% block content %}
+<section class="error-card card reveal">
+  <span class="error-code">{{ code }}</span>
+  <h2>{{ title }}</h2>
+  <p>{{ message }}</p>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-primary"><svg class="icon"><use href="#i-home"></use></svg><span>Back to overview</span></a>
+</section>
+{% endblock %}

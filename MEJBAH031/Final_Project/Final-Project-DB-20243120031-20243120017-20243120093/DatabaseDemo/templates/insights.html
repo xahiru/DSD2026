@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Insights{% endblock %}
+{% block eyebrow %}Intelligence · Query results{% endblock %}
+{% block page_title %}Insights &amp; Reports{% endblock %}
+
+{% block content %}
+<section class="insight-kpis">
+  <article class="mini-kpi reveal" style="--d: 0ms">
+    <span class="stat-icon tone-amber"><svg class="icon"><use href="#i-wallet"></use></svg></span>
+    <div><span class="mini-kpi-label">Paid revenue</span><strong data-count="{{ totals.paid }}" data-prefix="¥">¥{{ totals.paid|money }}</strong><small>{{ totals.paid_count }} paid payments</small></div>
+  </article>
+  <article class="mini-kpi reveal" style="--d: 60ms">
+    <span class="stat-icon tone-teal"><svg class="icon"><use href="#i-chart"></use></svg></span>
+    <div><span class="mini-kpi-label">Average per month</span><strong data-count="{{ avg_month }}" data-prefix="¥">¥{{ avg_month|money }}</strong><small>across {{ monthly|length }} active months</small></div>
+  </article>
+  <article class="mini-kpi reveal" style="--d: 120ms">
+    <span class="stat-icon tone-blue"><svg class="icon"><use href="#i-bed"></use></svg></span>
+    <div><span class="mini-kpi-label">Average booking value</span><strong data-count="{{ avg_booking }}" data-prefix="¥">¥{{ avg_booking|money }}</strong><small>cancelled bookings left out</small></div>
+  </article>
+  <article class="mini-kpi reveal" style="--d: 180ms">
+    <span class="stat-icon tone-coral"><svg class="icon"><use href="#i-users"></use></svg></span>
+    <div><span class="mini-kpi-label">Repeat guests</span><strong data-count="{{ repeat|length }}">{{ repeat|length }}</strong><small>more than one active booking</small></div>
+  </article>
+</section>
+
+<section class="insights-grid">
+  <article class="card chart-card span-8 reveal">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q4 · Monthly revenue</span>
+        <h2>A clear view of the season</h2>
+        <p class="card-sub">Paid payments by month. May is the clear winner.</p>
+      </div>
+      {% if peak %}<span class="peak-pill"><svg class="icon"><use href="#i-sparkle"></use></svg> Peak {{ peak.label }} · ¥{{ peak.revenue|money }}</span>{% endif %}
+    </div>
+    <div class="bar-chart bar-chart-lg" role="img" aria-label="Monthly paid revenue chart">
+      {% for row in monthly %}
+      <div class="bar-col" title="{{ row.label }} 2026: ¥{{ row.revenue|money }}">
+        <span class="bar-value">¥{{ '%.1f'|format(row.revenue / 1000) }}k</span>
+        <div class="bar-track"><div class="bar-fill {{ 'is-peak' if peak and row.month == peak.month }}" style="height: {{ row.revenue|pct(max_revenue) }}%; --d: {{ loop.index0 * 90 }}ms;"></div></div>
+        <span class="bar-label">{{ row.label }}</span>
+        <span class="bar-sub">{{ row.paid_bookings }} paid</span>
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card highlight-card span-4 reveal" style="--d: 80ms">
+    <span class="eyebrow eyebrow-light">Best month · {{ peak.label if peak else '' }} 2026</span>
+    <h2>May took off.</h2>
+    <strong class="highlight-number">¥{{ peak.revenue|money if peak else '0' }}</strong>
+    <p>{{ peak.paid_bookings if peak else 0 }} paid bookings came in during May. Summer travel lifted both room nights and revenue.</p>
+    <div class="highlight-rows">
+      <div><span>Average month</span><strong>¥{{ avg_month|money }}</strong></div>
+      <div><span>May vs average</span><strong>+{{ ((peak.revenue|pct(avg_month) - 100)|round(0)|int) if peak and avg_month else 0 }}%</strong></div>
+      <div><span>Still to collect</span><strong>¥{{ totals.pending|money }}</strong></div>
+    </div>
+  </article>
+
+  <article class="card span-6 reveal" style="--d: 60ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q10 · ORDER BY + LIMIT</span>
+        <h2>Highest-value guests</h2>
+      </div>
+      <span class="count-pill">Top 5</span>
+    </div>
+    <ol class="rank-list">
+      {% for g in top_guests %}
+      <li>
+        <span class="rank-number">0{{ loop.index }}</span>
+        <span class="avatar avatar-soft tone-{{ loop.index0 % 5 }}">{{ g.guest_name|initials }}</span>
+        <div class="rank-main">
+          <div class="rank-top"><strong>{{ g.guest_name }}</strong><b>¥{{ g.total_spent|money }}</b></div>
+          <div class="rank-bar"><span style="width: {{ g.total_spent|pct(max_guest_spend) }}%; --d: {{ loop.index0 * 90 }}ms;"></span></div>
+          <span class="rank-sub">{{ g.bookings }} active {{ 'booking' if g.bookings == 1 else 'bookings' }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </article>
+
+  <article class="card span-6 reveal" style="--d: 120ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q5 · GROUP BY + AVG</span>
+        <h2>Which room types earn most?</h2>
+      </div>
+    </div>
+    <ul class="perf-list">
+      {% for t in room_perf %}
+      <li>
+        <div class="perf-top"><strong>{{ t.type_name }}</strong><b>¥{{ t.total_value|money }}</b></div>
+        <div class="perf-bar"><span class="perf-bar-fill tone-bar-{{ loop.index0 % 5 }}" style="width: {{ t.total_value|pct(max_type_value) }}%; --d: {{ loop.index0 * 90 }}ms;"></span></div>
+        <div class="perf-sub"><span>{{ t.total_bookings }} bookings</span><span>avg ¥{{ t.avg_amount|money }} per stay</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="card span-4 reveal" style="--d: 60ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q8 · DATEDIFF + AVG</span>
+        <h2>Average stay</h2>
+      </div>
+    </div>
+    <ul class="stay-list">
+      {% for n in avg_nights %}
+      <li>
+        <div class="stay-line"><strong>{{ n.type_name }}</strong><span>{{ n.avg_nights }} nights</span></div>
+        <div class="stay-bar"><span style="width: {{ n.avg_nights|pct(max_nights) }}%; --d: {{ loop.index0 * 90 }}ms;"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="card-footnote">Completed stays only. A longer average stay means fewer room cleanings and more stable revenue.</p>
+  </article>
+
+  <article class="card span-8 reveal" style="--d: 120ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q7 · Multi-table JOIN</span>
+        <h2>Pending payments</h2>
+      </div>
+      <span class="pending-pill">¥{{ pending_total|money }} open</span>
+    </div>
+    <div class="table-scroll pending-scroll">
+      <table class="table">
+        <thead><tr><th>Payment</th><th>Guest</th><th>Room</th><th>Check in</th><th>Amount</th><th>Method</th></tr></thead>
+        <tbody>
+          {% for p in pending %}
+          <tr>
+            <td><strong>#{{ p.payment_id }}</strong><span class="cell-sub">Booking #{{ p.booking_id }}</span></td>
+            <td>{{ p.guest_name }}</td>
+            <td><strong>{{ p.room_number }}</strong></td>
+            <td>{{ p.check_in_date|datefmt('%d %b %Y') }}</td>
+            <td class="money-cell">¥{{ p.amount|money }}</td>
+            <td><span class="method-pill">{{ p.method }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card span-5 reveal" style="--d: 60ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q9 · NOT EXISTS</span>
+        <h2>Rooms never booked</h2>
+      </div>
+      <span class="count-pill">{{ unbooked|length }}</span>
+    </div>
+    <ul class="simple-room-list">
+      {% for room in unbooked %}
+      <li>
+        <span class="simple-room-no">{{ room.room_number }}</span>
+        <div><strong>{{ room.type_name }} · Floor {{ room.floor }}</strong><span>Room ID {{ room.room_id }} · {{ room.status }}</span></div>
+        <a class="act-btn" href="{{ url_for('rooms') }}?highlight={{ room.room_number }}">Open</a>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="card-footnote">These rooms have no booking record at all. They are good candidates for a promotion or a maintenance review.</p>
+  </article>
+
+  <article class="card span-7 reveal" style="--d: 120ms">
+    <div class="card-head">
+      <div>
+        <span class="eyebrow">Q11 · Division with NOT EXISTS</span>
+        <h2>Booked every budget room type</h2>
+      </div>
+      <span class="count-pill">{{ loyal|length }} guests</span>
+    </div>
+    <p class="card-sub">Budget types are Standard and Twin (base price ≤ ¥260). A double NOT EXISTS finds guests who have a non-cancelled booking in both.</p>
+    <ul class="loyal-list">
+      {% for g in loyal %}
+      <li>
+        <span class="avatar avatar-soft tone-{{ loop.index0 % 5 }}">{{ g.guest_name|initials }}</span>
+        <div><strong>{{ g.guest_name }}</strong><span>{{ g.country }} · guest #{{ g.guest_id }}</span></div>
+        <span class="loyal-check"><svg class="icon"><use href="#i-check"></use></svg> Standard + Twin</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+{% endblock %}
