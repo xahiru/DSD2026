@@ -1,0 +1,13 @@
+process.env.NODE_ENV ??= 'test';
+process.env.DB_HOST ??= '127.0.0.1';
+process.env.DB_PORT ??= '5433';
+process.env.DB_NAME ??= 'university_backend_test_not_configured';
+process.env.DB_APP_USER ??= 'university_app';
+process.env.DB_APP_PASSWORD ??= 'unit-test-only-app-password';
+process.env.DB_ADMIN_USER ??= 'university_db_admin';
+process.env.DB_ADMIN_PASSWORD ??= 'unit-test-only-admin-password';
+process.env.UNIVERSITY_ACTOR_HMAC_KEY ??= 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+process.env.JWT_SECRET ??= 'unit-test-only-jwt-secret-with-adequate-length';
+process.env.JWT_ISSUER ??= 'university-smart-facility';
+process.env.JWT_AUDIENCE ??= 'university-smart-facility-client';
+process.env.CORS_ORIGINS ??= 'http://localhost:5500';

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: university-facility-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: university_smart_facility
+      POSTGRES_USER: university_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your environment before starting PostgreSQL}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - university_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U university_admin -d university_smart_facility"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  university_db_data:
