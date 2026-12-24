@@ -1,0 +1,61 @@
+
+======================================================================
+RECOVERY DEMO - scholarship_db (MySQL 8.0, InnoDB)
+======================================================================
+
+======================================================================
+R1  UNCOMMITTED TRANSACTION + CLIENT CRASH  (undo-log rollback)
+======================================================================
+-- value BEFORE the crash test
+1	Merit-based	3000.00
+-- value seen by ANOTHER session while the transaction is still open (isolation)
+1	3000.00
+-- killing the client process ...
+-- value AFTER the crash (uncommitted change was rolled back)
+1	Merit-based	3000.00
+
+Conclusion: InnoDB wrote the uncommitted change to the data pages and undo log, but after the client died the transaction was rolled back automatically. The committed value 3000.00 is intact.
+
+======================================================================
+R2  FULL BACKUP + DISASTER + POINT-IN-TIME RECOVERY (binlog)
+======================================================================
+log_bin = ON
+Starting binlog position P0 = KRISHNA-bin.000016:9254720
+-- running mysqldump --single-transaction --routines --triggers ...
+backup size: 172.4 KB
+
+-- committed changes made AFTER the backup:
+   INSERT category 'Recovery Test Category' (1234.00);
+   UPDATE student 20243120001 phone -> '13999999999'
+-- current state after the committed changes
+6	Recovery Test Category	1234.00
+-- current phone of student 20243120001
+20243120001	13999999999
+Binlog position P1 (after the committed changes, before the disaster) = KRISHNA-bin.000016:9255557
+
+-- simulating a disaster: DROP DATABASE scholarship_db;
+databases after the disaster: (scholarship_db is gone)
+
+-- restoring evidence/backup_full.sql ...
+-- state right after restore (backup point)
+0
+-- phone right after restore (old value, changes after the backup are missing)
+20243120001	13810002774
+
+-- replaying binlog events from KRISHNA-bin.000016:9254720 to KRISHNA-bin.000016:9255557 ...
+replayed 4.7 KB of binlog SQL
+
+-- verification after backup + binlog replay (point-in-time recovery):
+-- category created after the backup is back
+6	Recovery Test Category	1234.00
+-- student phone change after the backup is back
+20243120001	13999999999
+-- row counts after recovery
+student	80
+application	53
+award	25
+disbursement	43
+audit_log	20
+
+Conclusion: after DROP DATABASE, the backup restored the state of P0 and the binlog replay re-applied every committed change up to P1 (the destructive DDL came after P1 and was not replayed). Committed work is durable and recoverable.
+(cleanup: test category removed, student phone restored)

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1 class="page-title">{{ greeting }}, {{ g.user.first_name }}.</h1>
+  </div>
+  {% if hero_cycle and not hero_cycle.applied and hero_cycle.eligible %}
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{{ url_for('apply', cycle_id=hero_cycle.cycle_id) }}">{{ icon('plus', 16) }} Apply</a>
+  </div>
+  {% endif %}
+</header>
+
+{% if hero_cycle %}
+<section class="hero hero-student reveal">
+  <div class="hero-copy">
+    <div class="hero-tags">
+      <span class="tag tag-light"><span class="live-dot"></span>Open cycle</span>
+      <span class="tag tag-ghost">{{ icon('clock', 14) }} {{ deadline_text(hero_cycle.deadline) }}</span>
+    </div>
+    <h2 class="hero-title">{{ hero_cycle.scholarship_name }}</h2>
+    {% if hero_details and hero_details.description %}
+    <p class="hero-text">{{ hero_details.description }}</p>
+    {% endif %}
+    <div class="hero-meta">
+      <span>{{ hero_cycle.term_name }}</span>
+      <span class="dot-sep"></span>
+      <span>{{ hero_cycle.category_name }}</span>
+      <span class="dot-sep"></span>
+      <span>Closes {{ datefmt(hero_cycle.deadline) }}</span>
+    </div>
+    <div class="hero-actions">
+      {% if hero_cycle.applied %}
+        <span class="btn btn-disabled">{{ icon('check', 16) }} Application submitted</span>
+        <a class="btn btn-white" href="{{ url_for('applications') }}">View applications {{ icon('arrow', 15) }}</a>
+      {% elif hero_cycle.eligible %}
+        <a class="btn btn-ink" href="{{ url_for('apply', cycle_id=hero_cycle.cycle_id) }}">Apply now {{ icon('arrow', 16) }}</a>
+      {% else %}
+        <span class="btn btn-disabled">Not eligible</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-side">
+    <div class="hero-panel">
+      <p class="mini-label">Award</p>
+      <p class="hero-amount">{{ money(hero_cycle.award_amount) }}</p>
+      <div class="hero-facts">
+        <div><span>Quota</span><strong>{{ hero_cycle.quota }}</strong></div>
+        <div><span>Min GPA</span><strong>{{ '%.2f'|format(hero_cycle.min_gpa|float) }}</strong></div>
+        <div><span>Min credits</span><strong>{{ hero_cycle.min_credits }}</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="hero hero-quiet reveal">
+  <div class="hero-copy">
+    <span class="tag tag-light">Quiet for now</span>
+    <h2 class="hero-title">No open cycle right now.</h2>
+    <p class="hero-text">New scholarship cycles will appear here as soon as they open.</p>
+  </div>
+</section>
+{% endif %}
+
+<div class="stat-row">
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-blue">{{ icon('file', 17) }}</span><span>Applications</span></div>
+    <p class="stat-value">{{ applications|length }}</p>
+    <p class="stat-foot">{{ in_review_count }} under review</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-green">{{ icon('banknote', 17) }}</span><span>Awarded</span></div>
+    <p class="stat-value">{{ money(awarded_total) }}</p>
+    <p class="stat-foot">{{ awarded_count }} award{{ '' if awarded_count == 1 else 's' }}</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-violet">{{ icon('layers', 17) }}</span><span>Open cycle{{ '' if open_cycles|length == 1 else 's' }}</span></div>
+    <p class="stat-value">{{ open_cycles|length }}</p>
+    <p class="stat-foot">{{ hero_cycle.term_name if hero_cycle else 'Check back soon' }}</p>
+  </div>
+</div>
+
+<div class="cols-main">
+  <section class="card card-flush reveal">
+    <div class="card-head">
+      <h2>Recent applications</h2>
+      <a class="link" href="{{ url_for('applications') }}">View all {{ icon('arrow', 14) }}</a>
+    </div>
+    {% if applications %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Scholarship</th><th>Submitted</th><th>Status</th><th class="num">Award</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for app in applications %}
+          <tr>
+            <td>
+              <a class="cell-main" href="{{ url_for('application_detail', application_id=app.application_id) }}">
+                <span class="row-icon">{{ app.scholarship_code }}</span>
+                <span class="cell-stack">
+                  <span class="cell-title">{{ app.scholarship_name }}</span>
+                  <span class="cell-sub">{{ app.term_name }}</span>
+                </span>
+              </a>
+            </td>
+            <td class="muted">{{ datefmt(app.submitted_at) }}</td>
+            <td>{{ pill(app.status, 'application') }}</td>
+            <td class="num">
+              {% if app.award_status and app.award_status != 'cancelled' %}
+              <span class="cell-title">{{ money(app.amount) }}</span>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td class="cell-arrow"><a href="{{ url_for('application_detail', application_id=app.application_id) }}" aria-label="Open application">{{ icon('chevron-right', 16) }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <p class="empty-title">No applications yet.</p>
+      <p class="empty-text">Apply to an open cycle to see it here.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if profile %}
+  {% set cgpa_pct = ((profile.cgpa|float) / 4 * 100)|round|int %}
+  <aside class="card profile-card reveal">
+    <div class="profile-head">
+      <span class="avatar avatar-lg avatar-student">{{ g.user.initials }}</span>
+      <div>
+        <p class="profile-name">{{ profile.full_name|title }}</p>
+        <p class="profile-dept">{{ profile.dept_name }}</p>
+      </div>
+    </div>
+    <div class="profile-metrics">
+      <div class="ring" style="--value: {{ cgpa_pct }};">
+        <div class="ring-in">
+          <strong>{{ '%.2f'|format(profile.cgpa|float) }}</strong>
+          <span>CGPA</span>
+        </div>
+      </div>
+      <div class="profile-side">
+        <div class="mini-metric"><span>Credits earned</span><strong>{{ profile.credits_earned }}</strong></div>
+        <div class="mini-metric"><span>Enrolled</span><strong>{{ profile.enrollment_year }}</strong></div>
+      </div>
+    </div>
+    <div class="profile-rows">
+      <div><span>Student ID</span><strong>{{ profile.student_id }}</strong></div>
+      <div><span>Faculty</span><strong>{{ profile.faculty_name }}</strong></div>
+      <div><span>Status</span><strong>{{ profile.student_status|capitalize }}</strong></div>
+    </div>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

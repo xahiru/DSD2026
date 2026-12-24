@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Apply{% endblock %}
+
+{% block content %}
+<a class="back" href="{{ url_for('cycles') }}">{{ icon('arrow-left', 15) }} Open cycle</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ cycle.scholarship_code }} · {{ cycle.term_name }}</p>
+    <h1 class="page-title">Apply for {{ cycle.scholarship_name }}.</h1>
+  </div>
+</header>
+
+{% if errors %}
+<div class="form-errors" role="alert">
+  {{ icon('alert', 17) }}
+  <div>
+    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="cols-main cols-apply">
+  <form class="card form-card reveal" method="post" action="{{ url_for('apply', cycle_id=cycle.cycle_id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="card-head">
+      <h2>Application</h2>
+    </div>
+
+    <div class="field">
+      <label for="statement">Statement</label>
+      <textarea id="statement" name="statement" rows="5" maxlength="4000" required placeholder="Why does this scholarship matter to you?">{{ form.statement }}</textarea>
+    </div>
+
+    <div class="field">
+      <label for="family_income">Family income</label>
+      <div class="input-wrap">
+        <span class="input-prefix">$</span>
+        <input id="family_income" name="family_income" type="number" min="0" step="0.01" required value="{{ form.family_income }}" placeholder="15000">
+      </div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="transcript_ref">Transcript reference</label>
+        <input id="transcript_ref" name="transcript_ref" type="text" maxlength="255" required value="{{ form.transcript_ref }}" placeholder="docs/app/transcript.pdf">
+      </div>
+      <div class="field">
+        <label for="income_ref">Income certificate <span class="label-opt">optional</span></label>
+        <input id="income_ref" name="income_ref" type="text" maxlength="255" value="{{ form.income_ref }}" placeholder="docs/app/income.pdf">
+      </div>
+    </div>
+
+    <div class="form-foot">
+      <a class="btn btn-ghost" href="{{ url_for('cycles') }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">Submit application {{ icon('arrow', 16) }}</button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card card-tint reveal">
+      <p class="mini-label">At a glance</p>
+      <p class="tint-amount">{{ money(cycle.award_amount) }}</p>
+      <div class="tint-grid">
+        <div><span>Quota</span><strong>{{ cycle.quota }}</strong></div>
+        <div><span>Credits</span><strong>{{ cycle.min_credits }}+</strong></div>
+        <div><span>Min GPA</span><strong>{{ '%.2f'|format(cycle.min_gpa|float) }}</strong></div>
+      </div>
+      <div class="tint-foot">
+        <span class="muted small">{{ icon('calendar', 14) }} Closes {{ datefmt(cycle.deadline) }}</span>
+      </div>
+    </section>
+
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Rubric</h2>
+      </div>
+      <div class="rubric-rows">
+        {% for c in criteria %}
+        <div class="rubric-row">
+          <span>{{ c.criterion_name }}</span>
+          <span class="rubric-weight">{{ c.weight }}%</span>
+          <span class="bar"><span style="width: {{ c.weight }}%"></span></span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if profile %}
+    <section class="card reveal">
+      <div class="card-head">
+        <h2>Eligibility</h2>
+      </div>
+      <div class="kv-list">
+        <div><span>CGPA</span><strong>{{ '%.2f'|format(profile.cgpa|float) }}</strong></div>
+        <div><span>Credits earned</span><strong>{{ profile.credits_earned }}</strong></div>
+        <div><span>Department</span><strong>{{ profile.dept_name }}</strong></div>
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

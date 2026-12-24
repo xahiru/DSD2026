@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Overview{% endblock %} · Grant</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="app-body">
+{% from "_ui.html" import icon, brand %}
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="sidebar-head">
+      <a class="brand-link" href="{{ url_for('overview') }}" aria-label="Grant — overview">
+        {{ brand(30) }}
+      </a>
+      <button class="icon-btn sidebar-close" type="button" data-sidebar-close aria-label="Close menu">{{ icon('x') }}</button>
+    </div>
+
+    <nav class="nav">
+      {% for item in nav_items %}
+      <a class="nav-item{% if is_active_nav(item) %} is-active{% endif %}"
+         href="{{ url_for(item.endpoint) }}"
+         {% if is_active_nav(item) %}aria-current="page"{% endif %}>
+        {{ icon(item.icon) }}<span>{{ item.label }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="user-card">
+        <span class="avatar avatar-{{ g.user.role }}" aria-hidden="true">{{ g.user.initials }}</span>
+        <span class="user-meta">
+          <span class="user-name" title="{{ g.user.display_name }}">{{ g.user.display_short }}</span>
+          <span class="user-role">{{ role_label(g.user.role) }}</span>
+        </span>
+        <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="icon-btn" aria-label="Sign out" title="Sign out">{{ icon('logout') }}</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <div class="sidebar-scrim" data-sidebar-close></div>
+
+  <div class="main-col">
+    <header class="mobile-top">
+      <a class="brand-link" href="{{ url_for('overview') }}" aria-label="Grant — overview">
+        {{ brand(26, true) }}
+      </a>
+      <button class="icon-btn" type="button" data-sidebar-open aria-label="Open menu">{{ icon('menu') }}</button>
+    </header>
+    <main class="main" id="main">
+      <div class="page">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-stack" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="flash flash-{{ category }}" role="status">
+      {{ icon('check' if category == 'success' else ('alert' if category == 'error' else 'info'), 16) }}
+      <span>{{ message }}</span>
+      <button type="button" class="flash-x" data-dismiss aria-label="Dismiss">{{ icon('x', 14) }}</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

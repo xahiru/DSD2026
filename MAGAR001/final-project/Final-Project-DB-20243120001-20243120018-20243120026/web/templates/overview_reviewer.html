@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1 class="page-title">{{ greeting }}, {{ g.user.first_name }}.</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('assignments') }}">All assignments {{ icon('arrow', 15) }}</a>
+  </div>
+</header>
+
+{% set done_pct = pct(completed, total) %}
+<div class="cols-main cols-reviewer">
+  <section class="hero hero-reviewer reveal">
+    <div class="hero-copy">
+      <div class="hero-tags">
+        <span class="tag tag-light">{{ 'All clear' if pending == 0 else 'Review queue' }}</span>
+      </div>
+      {% if pending == 0 %}
+      <h2 class="hero-title">All caught up.</h2>
+      <p class="hero-text">Every assignment on your desk has been reviewed.</p>
+      {% else %}
+      <h2 class="hero-title">{{ pending }} review{{ '' if pending == 1 else 's' }} waiting.</h2>
+      <p class="hero-text">Open the next assignment and submit your scores.</p>
+      {% endif %}
+      <div class="hero-actions">
+        {% if next_pending %}
+        <a class="btn btn-ink" href="{{ url_for('assignment_detail', assignment_id=next_pending.assignment_id) }}">Open next review {{ icon('arrow', 16) }}</a>
+        {% else %}
+        <a class="btn btn-white" href="{{ url_for('assignments') }}">Browse assignments {{ icon('arrow', 15) }}</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hero-side hero-side-ring">
+      <div class="ring ring-light ring-lg" style="--value: {{ done_pct }};">
+        <div class="ring-in">
+          <strong>{{ completed }}/{{ total }}</strong>
+          <span>Completed</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card reviewer-side reveal">
+    <p class="mini-label">Your activity</p>
+    <div class="side-metric">
+      <span>Average score given</span>
+      <strong>{{ '%.1f'|format(avg_score|float) if avg_score is not none else '—' }}</strong>
+    </div>
+    <div class="side-metric">
+      <span>Completed</span>
+      <strong>{{ completed }}</strong>
+    </div>
+    <div class="side-metric">
+      <span>Flagged as conflicts</span>
+      <strong>{{ conflicts }}</strong>
+    </div>
+  </aside>
+</div>
+
+<section class="card card-flush reveal">
+  <div class="card-head">
+    <h2>{{ 'Recent assignments' if assignments|length > 4 else 'Assignments' }}</h2>
+    <span class="muted small">{{ total }} total</span>
+  </div>
+  {% if assignments %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Applicant</th><th>Scholarship</th><th>Due</th><th class="num">Score</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for item in assignments[:6] %}
+        <tr>
+          <td>
+            <a class="cell-main" href="{{ url_for('assignment_detail', assignment_id=item.assignment_id) }}">
+              <span class="avatar avatar-sm">{{ avatar_initials(item.student_name) }}</span>
+              <span class="cell-stack">
+                <span class="cell-title">{{ item.student_name|title }}</span>
+                <span class="cell-sub">{{ item.student_dept }}</span>
+              </span>
+            </a>
+          </td>
+          <td>
+            <span class="cell-stack">
+              <span class="cell-title">{{ item.scholarship_name }}</span>
+              <span class="cell-sub">{{ item.term_name }}</span>
+            </span>
+          </td>
+          <td class="muted">{{ datefmt(item.due_date) }}</td>
+          <td class="num">
+            {% if item.score is not none %}<span class="score">{{ '%.2f'|format(item.score|float) }}</span>{% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {{ pill(item.status, 'assignment') }}
+            {% if item.conflict_flag %}<span class="pill pill-rose">Conflict</span>{% endif %}
+          </td>
+          <td class="cell-arrow"><a href="{{ url_for('assignment_detail', assignment_id=item.assignment_id) }}" aria-label="Open assignment">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p class="empty-title">No assignments yet.</p>
+    <p class="empty-text">Assigned applications will appear here.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

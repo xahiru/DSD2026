@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}{{ cycle.scholarship_name }}{% endblock %}
+
+{% block content %}
+<a class="back" href="{{ url_for('cycles') }}">{{ icon('arrow-left', 15) }} Cycles</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Cycle {{ cycle.cycle_id }} · {{ cycle.term_name }}</p>
+    <h1 class="page-title">{{ cycle.scholarship_name }}</h1>
+    <div class="title-meta">
+      {{ pill(cycle.status, 'cycle') }}
+      <span>{{ cycle.scholarship_code }}</span>
+      <span class="dot-sep"></span>
+      <span>{{ cycle.category_name }}</span>
+      {% if cycle.sponsor %}<span class="dot-sep"></span><span>{{ cycle.sponsor }}</span>{% endif %}
+    </div>
+  </div>
+  {% if can_allocate %}
+  <div class="head-actions">
+    <form method="post" action="{{ url_for('allocate', cycle_id=cycle.cycle_id) }}" data-confirm="Allocate up to {{ remaining }} award{{ '' if remaining == 1 else 's' }} from the current ranking?">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">Allocate {{ remaining }} award{{ '' if remaining == 1 else 's' }} {{ icon('sparkle', 16) }}</button>
+    </form>
+  </div>
+  {% endif %}
+</header>
+
+{% set used_pct = pct(cycle.awards_count, cycle.quota) %}
+<section class="hero hero-cycle reveal">
+  <div class="hero-copy">
+    {% if cycle.description %}<p class="hero-text hero-text-strong">{{ cycle.description }}</p>{% endif %}
+    <div class="hero-meta">
+      <span>Opened {{ datefmt(cycle.open_date) }}</span><span class="dot-sep"></span>
+      <span>Closes {{ datefmt(cycle.deadline) }}</span>
+    </div>
+    <div class="rubric">
+      <p class="mini-label">Rubric</p>
+      <div class="rubric-chips">
+        {% for c in criteria %}
+        <span class="rubric-chip">{{ c.criterion_name }} <strong>{{ c.weight }}%</strong></span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="hero-facts hero-facts-wide">
+      <div><span>Quota</span><strong>{{ cycle.quota }}</strong></div>
+      <div><span>Award</span><strong>{{ money(cycle.award_amount) }}</strong></div>
+      <div><span>Min GPA</span><strong>{{ '%.2f'|format(cycle.min_gpa|float) }}</strong></div>
+      <div><span>Min credits</span><strong>{{ cycle.min_credits }}</strong></div>
+      <div><span>Income cap</span><strong>{{ money(cycle.max_family_income) if cycle.max_family_income else 'None' }}</strong></div>
+    </div>
+  </div>
+  <div class="hero-side hero-side-ring">
+    <div class="ring ring-lg" style="--value: {{ used_pct }};">
+      <div class="ring-in">
+        <strong>{{ cycle.awards_count }}/{{ cycle.quota }}</strong>
+        <span>Awarded</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if ranking %}
+<section class="card card-flush reveal">
+  <div class="card-head">
+    <div>
+      <h2>Ranking</h2>
+      <p class="card-sub">Weighted score, conflict-flagged reviews excluded</p>
+    </div>
+    <span class="muted small">{{ ranking|length }} reviewed</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Rank</th><th>Applicant</th><th class="num">Reviews</th><th class="num">Score</th><th>Award</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for row in ranking %}
+        {% set app_award = applications|selectattr('application_id', 'equalto', row.application_id)|first %}
+        <tr>
+          <td><span class="rank-no{% if row.rank_no == 1 %} rank-top{% endif %}">{{ row.rank_no }}</span></td>
+          <td>
+            <a class="cell-main" href="{{ url_for('application_detail', application_id=row.application_id) }}">
+              <span class="avatar avatar-sm">{{ avatar_initials(row.student_name) }}</span>
+              <span class="cell-stack">
+                <span class="cell-title">{{ row.student_name|title }}</span>
+                <span class="cell-sub">{{ row.student_id }}</span>
+              </span>
+            </a>
+          </td>
+          <td class="num">{{ row.review_count }}</td>
+          <td class="num"><span class="score">{{ '%.2f'|format(row.final_score|float) }}</span></td>
+          <td>
+            {% if app_award and app_award.award_status %}
+              {{ pill(app_award.award_status, 'award') }}
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="cell-arrow"><a href="{{ url_for('application_detail', application_id=row.application_id) }}" aria-label="Open application">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card card-flush reveal">
+  <div class="card-head">
+    <h2>Applications</h2>
+    <span class="muted small">{{ applications|length }} received</span>
+  </div>
+  {% if applications %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Applicant</th><th>Submitted</th><th class="num">Income</th><th class="num">Score</th><th>Status</th><th>Award</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td>
+            <a class="cell-main" href="{{ url_for('application_detail', application_id=app.application_id) }}">
+              <span class="avatar avatar-sm">{{ avatar_initials(app.student_name) }}</span>
+              <span class="cell-stack">
+                <span class="cell-title">{{ app.student_name|title }}</span>
+                <span class="cell-sub">{{ app.student_id }}</span>
+              </span>
+            </a>
+          </td>
+          <td class="muted">{{ datefmt(app.submitted_at) }}</td>
+          <td class="num">{{ money(app.family_income) }}</td>
+          <td class="num">
+            {% if app.final_score is not none %}<span class="score">{{ '%.2f'|format(app.final_score|float) }}</span>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>{{ pill(app.status, 'application') }}</td>
+          <td>
+            {% if app.award_status %}
+              <span class="award-inline">{{ money(app.award_amount) }} {{ pill(app.award_status, 'award') }}</span>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="cell-arrow"><a href="{{ url_for('application_detail', application_id=app.application_id) }}" aria-label="Open application">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p class="empty-title">No applications in this cycle.</p>
+    <p class="empty-text">Applications will appear here once students apply.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

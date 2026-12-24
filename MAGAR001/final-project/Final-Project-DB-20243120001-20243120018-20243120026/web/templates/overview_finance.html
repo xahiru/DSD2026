@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1 class="page-title">{{ greeting }}, {{ g.user.first_name }}.</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('awards') }}">All awards {{ icon('arrow', 15) }}</a>
+  </div>
+</header>
+
+<section class="hero hero-finance reveal">
+  <div class="hero-copy">
+    <div class="hero-tags">
+      <span class="tag tag-light">Outstanding</span>
+      <span class="tag tag-ghost">{{ outstanding_count }} open award{{ '' if outstanding_count == 1 else 's' }}</span>
+    </div>
+    <h2 class="hero-title">{{ money(ledger.remaining) }}</h2>
+    <p class="hero-text">{{ ready_count }} ready for payment · {{ money(ledger.paid) }} paid so far.</p>
+    <div class="hero-actions">
+      <a class="btn btn-ink" href="{{ url_for('awards') }}">Open payments {{ icon('arrow', 16) }}</a>
+    </div>
+  </div>
+  <div class="hero-side hero-side-ring">
+    <div class="ring ring-light ring-lg" style="--value: {{ paid_pct }};">
+      <div class="ring-in">
+        <strong>{{ paid_pct|round|int }}%</strong>
+        <span>Paid</span>
+      </div>
+    </div>
+    <div class="hero-legend">
+      <span><i class="legend-dot seg-green"></i>Paid {{ money(ledger.paid) }}</span>
+      <span><i class="legend-dot seg-amber"></i>Due {{ money(ledger.remaining) }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="stat-row">
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-violet">{{ icon('sparkle', 17) }}</span><span>Total awarded</span></div>
+    <p class="stat-value">{{ money(totals.total_awarded) }}</p>
+    <p class="stat-foot">{{ totals.awards_count }} award{{ '' if totals.awards_count == 1 else 's' }}</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-green">{{ icon('check', 17) }}</span><span>Paid</span></div>
+    <p class="stat-value">{{ money(ledger.paid) }}</p>
+    <p class="stat-foot">{{ payments.count }} payment{{ '' if payments.count == 1 else 's' }}</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-amber">{{ icon('clock', 17) }}</span><span>Remaining</span></div>
+    <p class="stat-value">{{ money(ledger.remaining) }}</p>
+    <p class="stat-foot">{{ outstanding_count }} open award{{ '' if outstanding_count == 1 else 's' }}</p>
+  </div>
+</div>
+
+<div class="cols-main">
+  <section class="card card-flush reveal">
+    <div class="card-head">
+      <h2>Needs attention</h2>
+      <span class="muted small">{{ attention|length }} item{{ '' if attention|length == 1 else 's' }}</span>
+    </div>
+    {% if attention %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Student</th><th>Scholarship</th><th class="num">Remaining</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for a in attention %}
+          <tr>
+            <td>
+              <a class="cell-main" href="{{ url_for('award_detail', award_id=a.award_id) }}">
+                <span class="avatar avatar-sm">{{ avatar_initials(a.student_name) }}</span>
+                <span class="cell-stack">
+                  <span class="cell-title">{{ a.student_name|title }}</span>
+                  <span class="cell-sub">{{ a.student_id }}</span>
+                </span>
+              </a>
+            </td>
+            <td>
+              <span class="cell-stack">
+                <span class="cell-title">{{ a.scholarship_name }}</span>
+                <span class="cell-sub">{{ a.term_name }} · {{ money(a.amount) }}</span>
+              </span>
+            </td>
+            <td class="num"><span class="cell-title">{{ money(a.remaining_amount) }}</span></td>
+            <td>{{ pill(a.status, 'award') }}</td>
+            <td class="cell-arrow"><a href="{{ url_for('award_detail', award_id=a.award_id) }}" aria-label="Open award">{{ icon('chevron-right', 16) }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><p class="empty-title">Nothing outstanding.</p><p class="empty-text">Every award is fully paid.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card reveal">
+    <div class="card-head">
+      <h2>Recent payments</h2>
+      <span class="muted small">{{ payments.count }} total</span>
+    </div>
+    {% if recent_payments %}
+    <div class="activity-list">
+      {% for p in recent_payments %}
+      <a class="activity-row" href="{{ url_for('award_detail', award_id=p.award_id) }}">
+        <span class="avatar avatar-sm avatar-green">{{ avatar_initials(p.student_name) }}</span>
+        <span class="activity-main">
+          <span class="cell-title">{{ p.student_name|title }}</span>
+          <span class="cell-sub">{{ p.scholarship_name }} · {{ human_status(p.method) }}</span>
+        </span>
+        <span class="activity-side">
+          <strong>{{ money(p.amount) }}</strong>
+          <span>{{ datefmt(p.paid_date) }}</span>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty"><p class="empty-title">No payments yet.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

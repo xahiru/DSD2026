@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, pill %}
+{% block title %}Awards{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Finance</p>
+    <h1 class="page-title">Awards.</h1>
+  </div>
+</header>
+
+<div class="stat-row stat-row-tight">
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-violet">{{ icon('sparkle', 17) }}</span><span>Total awarded</span></div>
+    <p class="stat-value">{{ money(totals.total) }}</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-green">{{ icon('check', 17) }}</span><span>Paid</span></div>
+    <p class="stat-value">{{ money(totals.paid) }}</p>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-head"><span class="stat-icon stat-icon-amber">{{ icon('clock', 17) }}</span><span>Remaining</span></div>
+    <p class="stat-value">{{ money(totals.remaining) }}</p>
+  </div>
+</div>
+
+<nav class="chips" aria-label="Filter awards">
+  {% for tab in tabs %}
+  <a class="chip{% if status == tab.value %} is-active{% endif %}"
+     href="{{ url_for('awards', status=tab.value or none) }}">
+    {{ tab.label }} <span>{{ tab.count }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
+{% if awards %}
+<section class="card card-flush reveal">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Student</th><th>Scholarship</th><th class="num">Award</th><th>Paid</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in awards %}
+        {% set paid_pct = pct(a.paid_total, a.amount) %}
+        <tr>
+          <td>
+            <a class="cell-main" href="{{ url_for('award_detail', award_id=a.award_id) }}">
+              <span class="avatar avatar-sm">{{ avatar_initials(a.student_name) }}</span>
+              <span class="cell-stack">
+                <span class="cell-title">{{ a.student_name|title }}</span>
+                <span class="cell-sub">{{ a.student_id }} · #{{ a.award_id }}</span>
+              </span>
+            </a>
+          </td>
+          <td>
+            <span class="cell-stack">
+              <span class="cell-title">{{ a.scholarship_name }}</span>
+              <span class="cell-sub">{{ a.term_name }} · Cycle {{ a.cycle_id }}</span>
+            </span>
+          </td>
+          <td class="num"><span class="cell-title">{{ money(a.amount) }}</span></td>
+          <td>
+            <div class="cell-progress">
+              <span class="cell-progress-top"><strong>{{ money(a.paid_total) }}</strong><span>{{ paid_pct|int }}%</span></span>
+              <span class="bar"><span style="width: {{ paid_pct }}%"></span></span>
+            </div>
+          </td>
+          <td>{{ pill(a.status, 'award') }}</td>
+          <td class="cell-arrow"><a href="{{ url_for('award_detail', award_id=a.award_id) }}" aria-label="Open award">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card empty-card reveal">
+  <div class="empty">
+    <span class="empty-icon">{{ icon('wallet', 22) }}</span>
+    <p class="empty-title">No awards here.</p>
+    <p class="empty-text">Try another filter.</p>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('awards') }}">View all</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
